@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue';
+import { getCurrentWindow } from '@tauri-apps/api/window';
 import Header from './components/layout/Header.vue';
 import SettingsModal from './components/settings/SettingsModal.vue';
 import MemoWidget from './components/widgets/MemoWidget.vue';
@@ -9,10 +10,20 @@ import MailWidget from './components/widgets/MailWidget.vue';
 import AiWidget from './components/widgets/AiWidget.vue';
 
 const isSettingsOpen = ref(false);
+
+const minimizeWindow = () => {
+  try { getCurrentWindow().minimize(); } catch (e) { console.warn('Tauri API error:', e); }
+};
+const maximizeWindow = () => {
+  try { getCurrentWindow().toggleMaximize(); } catch (e) { console.warn('Tauri API error:', e); }
+};
+const closeWindow = () => {
+  try { getCurrentWindow().close(); } catch (e) { console.warn('Tauri API error:', e); }
+};
 </script>
 
 <template>
-  <div class="h-screen w-screen overflow-hidden rounded-b-2xl flex flex-col font-sans text-slate-800 dark:text-slate-100 selection:bg-blue-500/30 relative bg-slate-100 dark:bg-slate-900">
+  <div class="h-screen w-screen overflow-hidden rounded-2xl border border-black/20 dark:border-white/10 shadow-2xl flex flex-col font-sans text-slate-800 dark:text-slate-100 selection:bg-blue-500/30 relative bg-slate-100 dark:bg-slate-900">
     
     <!-- Background Liquid Glass -->
     <div class="absolute inset-0 -z-10 backdrop-blur-3xl overflow-hidden">
@@ -22,8 +33,21 @@ const isSettingsOpen = ref(false);
       <div class="absolute top-[20%] right-[10%] w-[40%] h-[40%] rounded-full bg-teal-400/20 dark:bg-cyan-500/20 blur-[80px] md:blur-[120px] mix-blend-multiply dark:mix-blend-screen animate-pulse" style="animation-duration: 12s; animation-delay: 2s;"></div>
     </div>
 
+    <!-- Windows OS Style Titlebar -->
+    <div data-tauri-drag-region class="h-9 flex justify-end items-center flex-shrink-0 z-50 w-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-default select-none">
+      <button @click="minimizeWindow" class="w-12 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors focus:outline-none text-slate-600 dark:text-slate-400">
+        <svg viewBox="0 0 10 1" class="w-2.5 h-2.5 fill-current"><rect width="10" height="1"></rect></svg>
+      </button>
+      <button @click="maximizeWindow" class="w-12 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors focus:outline-none text-slate-600 dark:text-slate-400">
+        <svg viewBox="0 0 10 10" class="w-2.5 h-2.5 fill-none stroke-current stroke-[1px]"><rect x="0.5" y="0.5" width="9" height="9"></rect></svg>
+      </button>
+      <button @click="closeWindow" class="w-12 h-full flex items-center justify-center hover:bg-red-500 hover:text-white transition-colors focus:outline-none text-slate-600 dark:text-slate-400">
+        <svg viewBox="0 0 10 10" class="w-2.5 h-2.5 stroke-current stroke-[1.5px]"><line x1="0" y1="0" x2="10" y2="10"></line><line x1="10" y1="0" x2="0" y2="10"></line></svg>
+      </button>
+    </div>
+
     <!-- Main Widget Grid -->
-    <main class="flex-grow p-4 md:p-6 w-full h-full">
+    <main class="flex-grow p-4 md:p-6 w-full h-full pt-2">
       <div class="grid grid-cols-5 grid-rows-8 gap-4 md:gap-6 h-full w-full">
         
         <!-- Header Bar -->
