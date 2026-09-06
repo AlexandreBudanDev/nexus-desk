@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
-import { Settings } from 'lucide-vue-next';
+import { Settings, Sun, Moon } from 'lucide-vue-next';
 
 const emit = defineEmits<{
   (e: 'open-settings'): void;
@@ -9,6 +9,7 @@ const emit = defineEmits<{
 const timeString = ref('');
 const dateString = ref('');
 let timer: ReturnType<typeof setInterval>;
+const isDarkMode = ref(false);
 
 const updateTime = () => {
   const now = new Date();
@@ -16,9 +17,30 @@ const updateTime = () => {
   dateString.value = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
 };
 
+const toggleTheme = () => {
+  isDarkMode.value = !isDarkMode.value;
+  if (isDarkMode.value) {
+    document.documentElement.classList.add('dark');
+    localStorage.setItem('theme', 'dark');
+  } else {
+    document.documentElement.classList.remove('dark');
+    localStorage.setItem('theme', 'light');
+  }
+};
+
 onMounted(() => {
   updateTime();
   timer = setInterval(updateTime, 1000);
+  
+  // Initialize theme
+  const savedTheme = localStorage.getItem('theme');
+  if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    isDarkMode.value = true;
+    document.documentElement.classList.add('dark');
+  } else {
+    isDarkMode.value = false;
+    document.documentElement.classList.remove('dark');
+  }
 });
 
 onUnmounted(() => {
@@ -37,10 +59,20 @@ onUnmounted(() => {
         {{ timeString }}
       </div>
       <div class="w-px h-4 bg-black/10 dark:bg-white/10"></div>
+      
+      <button 
+        @click="toggleTheme" 
+        class="p-2 -mr-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
+        title="Changer de thème"
+      >
+        <Sun v-if="!isDarkMode" class="w-5 h-5 text-amber-500" />
+        <Moon v-else class="w-5 h-5 text-blue-400" />
+      </button>
+
       <button 
         @click="emit('open-settings')" 
         class="p-2 -mr-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
-        title="Settings"
+        title="Réglages"
       >
         <Settings class="w-5 h-5 text-slate-700 dark:text-slate-200" />
       </button>

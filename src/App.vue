@@ -20,7 +20,7 @@ const isSettingsOpen = ref(false);
     <div class="absolute top-[20%] right-[10%] w-[40%] h-[40%] rounded-full bg-teal-400/20 dark:bg-cyan-500/20 blur-[80px] md:blur-[120px] mix-blend-multiply dark:mix-blend-screen animate-pulse" style="animation-duration: 12s; animation-delay: 2s;"></div>
   </div>
 
-  <div class="min-h-screen w-full flex flex-col font-sans text-slate-800 dark:text-slate-100 selection:bg-blue-500/30">
+  <div class="h-screen w-screen overflow-hidden flex flex-col font-sans text-slate-800 dark:text-slate-100 selection:bg-blue-500/30 relative">
     <Header @open-settings="isSettingsOpen = true" />
 
     <!-- Main Widget Grid -->
