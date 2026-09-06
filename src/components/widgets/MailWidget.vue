@@ -51,7 +51,7 @@ const recentEmails = ref<Email[]>([
         <div 
           v-for="email in recentEmails" 
           :key="email.id"
-          class="flex items-start gap-3 p-3 rounded-xl bg-white/40 dark:bg-black/20 border border-white/50 dark:border-white/5 backdrop-blur-md shadow-sm transition-all hover:bg-white/60 dark:hover:bg-white/10 cursor-pointer group"
+          class="flex items-start gap-3 p-3 rounded-2xl bg-white/20 dark:bg-black/20 border border-white/20 dark:border-white/10 backdrop-blur-md shadow-sm transition-all hover:bg-white/30 dark:hover:bg-white/10 cursor-pointer group"
         >
           <div class="relative mt-1 shrink-0">
             <div v-if="email.unread" class="w-2 h-2 bg-blue-500 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.6)]"></div>

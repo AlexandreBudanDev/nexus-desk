@@ -6,9 +6,9 @@ const props = defineProps<{
 </script>
 
 <template>
-  <div class="relative flex flex-col h-full backdrop-blur-xl bg-white/10 dark:bg-black/20 border border-white/20 dark:border-white/10 shadow-xl rounded-3xl overflow-hidden transition-all duration-300 hover:shadow-2xl hover:bg-white/15 dark:hover:bg-black/30">
+  <div class="relative flex flex-col h-full backdrop-blur-xl bg-white/10 dark:bg-black/20 border border-white/20 dark:border-white/10 shadow-xl shadow-black/5 rounded-3xl overflow-hidden transition-all duration-300 hover:shadow-2xl hover:shadow-black/10 hover:bg-white/15 dark:hover:bg-black/30">
     <!-- Header -->
-    <div v-if="title" class="px-6 py-4 border-b border-black/5 dark:border-white/5 flex justify-between items-center bg-white/5 dark:bg-transparent">
+    <div v-if="title" class="px-6 py-4 border-b border-black/5 dark:border-white/5 flex justify-between items-center bg-white/10 dark:bg-black/10">
       <h3 class="font-semibold text-slate-800 dark:text-slate-100 tracking-wide text-sm uppercase">{{ title }}</h3>
       <slot name="header-actions"></slot>
     </div>

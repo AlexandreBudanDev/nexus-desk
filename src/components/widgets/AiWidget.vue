@@ -44,7 +44,7 @@ const askAi = () => {
     <div class="flex flex-col h-full relative z-10" @click="isDropdownOpen && (isDropdownOpen = false)">
       
       <!-- Barre d'entrée -->
-      <div class="relative flex items-center gap-2 p-2 bg-white/30 dark:bg-black/30 rounded-2xl border border-white/50 dark:border-white/10 shadow-sm backdrop-blur-xl flex-shrink-0" @click.stop>
+      <div class="relative flex items-center gap-2 p-2 bg-white/20 dark:bg-black/20 rounded-2xl border border-white/20 dark:border-white/10 shadow-sm backdrop-blur-xl flex-shrink-0" @click.stop>
         
         <!-- Sélecteur de Modèle -->
         <div class="relative z-30">
@@ -113,7 +113,7 @@ const askAi = () => {
         
         <!-- Response Content -->
         <div v-else-if="responseText" class="relative group animate-in fade-in slide-in-from-bottom-2 duration-300">
-          <div class="p-5 rounded-2xl border border-white/30 dark:border-white/10 bg-white/40 dark:bg-black/30 shadow-sm backdrop-blur-md">
+          <div class="p-5 rounded-3xl border border-white/20 dark:border-white/10 bg-white/20 dark:bg-black/30 shadow-sm backdrop-blur-md">
             <div class="flex items-center gap-2 mb-3">
               <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ selectedModel.name }}</span>
             </div>
