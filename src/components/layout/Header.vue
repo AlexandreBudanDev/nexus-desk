@@ -52,14 +52,15 @@ onUnmounted(() => {
   <header class="w-full flex justify-center items-center h-full">
     <div class="w-full flex items-center justify-between px-6 py-3 rounded-3xl backdrop-blur-xl bg-white/10 dark:bg-black/20 border border-white/20 dark:border-white/10 shadow-xl transition-all duration-300 hover:shadow-2xl hover:bg-white/15 dark:hover:bg-black/30">
       
-      <!-- Left side (Date) -->
-      <div class="text-sm font-medium text-slate-700 dark:text-slate-200 capitalize">
-        {{ dateString }}
-      </div>
-      
-      <!-- Center (Time) -->
-      <div class="absolute left-1/2 -translate-x-1/2 text-xl font-semibold text-slate-900 dark:text-white tracking-tight">
-        {{ timeString }}
+      <!-- Left side (Date & Time) -->
+      <div class="flex items-center gap-3">
+        <div class="text-sm font-medium text-slate-700 dark:text-slate-200 capitalize">
+          {{ dateString }}
+        </div>
+        <div class="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600"></div>
+        <div class="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
+          {{ timeString }}
+        </div>
       </div>
       
       <!-- Right side (Actions) -->
