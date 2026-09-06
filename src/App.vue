@@ -12,7 +12,7 @@ const isSettingsOpen = ref(false);
 </script>
 
 <template>
-  <div class="h-screen w-screen overflow-hidden flex flex-col font-sans text-slate-800 dark:text-slate-100 selection:bg-blue-500/30 relative bg-slate-100 dark:bg-slate-900">
+  <div class="h-screen w-screen overflow-hidden rounded-b-2xl flex flex-col font-sans text-slate-800 dark:text-slate-100 selection:bg-blue-500/30 relative bg-slate-100 dark:bg-slate-900">
     
     <!-- Background Liquid Glass -->
     <div class="absolute inset-0 -z-10 backdrop-blur-3xl overflow-hidden">
