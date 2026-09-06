@@ -49,7 +49,7 @@ onUnmounted(() => {
 </script>
 
 <template>
-  <header class="fixed top-6 left-1/2 -translate-x-1/2 z-40">
+  <header class="w-full flex justify-center items-center h-full">
     <div class="flex items-center gap-6 px-6 py-3 rounded-full backdrop-blur-xl bg-white/10 dark:bg-black/20 border border-white/20 dark:border-white/10 shadow-xl transition-all duration-300 hover:shadow-2xl hover:bg-white/15 dark:hover:bg-black/30">
       <div class="text-sm font-medium text-slate-700 dark:text-slate-200 capitalize">
         {{ dateString }}

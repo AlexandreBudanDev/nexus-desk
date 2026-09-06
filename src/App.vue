@@ -21,18 +21,27 @@ const isSettingsOpen = ref(false);
   </div>
 
   <div class="h-screen w-screen overflow-hidden flex flex-col font-sans text-slate-800 dark:text-slate-100 selection:bg-blue-500/30 relative">
-    <Header @open-settings="isSettingsOpen = true" />
-
     <!-- Main Widget Grid -->
-    <main class="flex-grow p-8 pt-28 max-w-7xl mx-auto w-full h-full">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 auto-rows-[minmax(250px,300px)]">
-        <!-- AI Central Widget spans full width -->
-        <AiWidget class="col-span-1 md:col-span-2" />
+    <main class="flex-grow p-4 md:p-6 w-full h-full">
+      <div class="grid grid-cols-5 grid-rows-8 gap-4 md:gap-6 h-full w-full">
         
-        <MemoWidget class="col-span-1" />
-        <TodoWidget class="col-span-1" />
-        <CalendarWidget class="col-span-1" />
-        <MailWidget class="col-span-1" />
+        <!-- Header Bar -->
+        <div class="col-span-5 row-span-1 flex items-start justify-center">
+          <Header @open-settings="isSettingsOpen = true" />
+        </div>
+
+        <!-- Colonne Gauche -->
+        <MemoWidget class="col-start-1 col-span-1 row-start-2 row-span-3" />
+        <CalendarWidget class="col-start-1 col-span-1 row-start-5 row-span-4" />
+        
+        <!-- Zone Centrale -->
+        <AiWidget class="col-start-2 col-span-3 row-start-2 row-span-1" />
+        <!-- Lignes 3 à 8 (col 2-4) vides pour l'instant -->
+        
+        <!-- Colonne Droite -->
+        <TodoWidget class="col-start-5 col-span-1 row-start-2 row-span-3" />
+        <MailWidget class="col-start-5 col-span-1 row-start-5 row-span-4" />
+
       </div>
     </main>
 
