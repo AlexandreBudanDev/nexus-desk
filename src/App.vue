@@ -5,6 +5,7 @@ import SettingsModal from './components/settings/SettingsModal.vue';
 import MemoWidget from './components/widgets/MemoWidget.vue';
 import TodoWidget from './components/widgets/TodoWidget.vue';
 import CalendarWidget from './components/widgets/CalendarWidget.vue';
+import MailWidget from './components/widgets/MailWidget.vue';
 
 const isSettingsOpen = ref(false);
 </script>
@@ -22,11 +23,12 @@ const isSettingsOpen = ref(false);
     <Header @open-settings="isSettingsOpen = true" />
 
     <!-- Main Widget Grid -->
-    <main class="flex-grow p-8 pt-28 max-w-7xl mx-auto w-full">
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-[250px]">
-        <MemoWidget class="col-span-1 md:col-span-2 lg:col-span-1" />
+    <main class="flex-grow p-8 pt-28 max-w-7xl mx-auto w-full h-full">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 auto-rows-[minmax(250px,300px)]">
+        <MemoWidget class="col-span-1" />
         <TodoWidget class="col-span-1" />
         <CalendarWidget class="col-span-1" />
+        <MailWidget class="col-span-1" />
       </div>
     </main>
 
