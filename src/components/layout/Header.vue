@@ -50,15 +50,20 @@ onUnmounted(() => {
 
 <template>
   <header class="w-full flex justify-center items-center h-full">
-    <div class="flex items-center gap-6 px-6 py-3 rounded-full backdrop-blur-xl bg-white/10 dark:bg-black/20 border border-white/20 dark:border-white/10 shadow-xl transition-all duration-300 hover:shadow-2xl hover:bg-white/15 dark:hover:bg-black/30">
+    <div class="w-full flex items-center justify-between px-6 py-3 rounded-3xl backdrop-blur-xl bg-white/10 dark:bg-black/20 border border-white/20 dark:border-white/10 shadow-xl transition-all duration-300 hover:shadow-2xl hover:bg-white/15 dark:hover:bg-black/30">
+      
+      <!-- Left side (Date) -->
       <div class="text-sm font-medium text-slate-700 dark:text-slate-200 capitalize">
         {{ dateString }}
       </div>
-      <div class="w-px h-4 bg-black/10 dark:bg-white/10"></div>
-      <div class="text-xl font-semibold text-slate-900 dark:text-white tracking-tight">
+      
+      <!-- Center (Time) -->
+      <div class="absolute left-1/2 -translate-x-1/2 text-xl font-semibold text-slate-900 dark:text-white tracking-tight">
         {{ timeString }}
       </div>
-      <div class="w-px h-4 bg-black/10 dark:bg-white/10"></div>
+      
+      <!-- Right side (Actions) -->
+      <div class="flex items-center gap-2">
       
       <button 
         @click="toggleTheme" 
@@ -76,6 +81,7 @@ onUnmounted(() => {
       >
         <Settings class="w-5 h-5 text-slate-700 dark:text-slate-200" />
       </button>
+      </div>
     </div>
   </header>
 </template>
