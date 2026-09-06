@@ -4,6 +4,7 @@ import Header from './components/layout/Header.vue';
 import SettingsModal from './components/settings/SettingsModal.vue';
 import WidgetCard from './components/widgets/WidgetCard.vue';
 import MemoWidget from './components/widgets/MemoWidget.vue';
+import TodoWidget from './components/widgets/TodoWidget.vue';
 
 const isSettingsOpen = ref(false);
 </script>
@@ -25,8 +26,7 @@ const isSettingsOpen = ref(false);
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 auto-rows-[250px]">
         <MemoWidget class="col-span-1 md:col-span-2 lg:col-span-1" />
         
-        <WidgetCard title="Démonstration 2" status="loading">
-        </WidgetCard>
+        <TodoWidget class="col-span-1" />
         
         <WidgetCard title="Démonstration 3" status="error">
         </WidgetCard>
