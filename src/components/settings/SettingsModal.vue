@@ -81,7 +81,7 @@ const toggleAutostart = async () => {
           <div class="space-y-4">
             <div class="flex items-center justify-between">
               <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Apparence</h3>
-              <span class="text-xs text-slate-400 dark:text-slate-500">Mode sombre uniquement</span>
+              <span class="text-xs text-slate-400 dark:text-slate-500">Boutons, ombres & accents</span>
             </div>
             
             <div 
@@ -93,7 +93,7 @@ const toggleAutostart = async () => {
             >
               <div class="flex flex-col">
                 <span class="font-medium text-slate-800 dark:text-slate-200">Couleur d'ambiance</span>
-                <span class="text-xs text-slate-500 dark:text-slate-400">Personnalisez les reflets Liquid Glass du fond d'écran</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">Personnalisez les boutons, ombres et reflets d'ambiance</span>
               </div>
               
               <div class="flex items-center gap-3 pt-2">
