@@ -58,8 +58,13 @@ onUnmounted(() => {
       }"
     >
       
-      <!-- Left side (Date & Time) -->
-      <div class="flex items-center gap-3">
+      <!-- Left side (Logo, Date & Time) -->
+      <div class="flex items-center gap-3.5">
+        <img 
+          src="../../assets/nexus-logo.svg" 
+          alt="Nexus Desk" 
+          class="w-7 h-7 rounded-lg object-contain drop-shadow-sm select-none transition-transform duration-300 hover:scale-105"
+        />
         <div class="text-sm font-medium text-slate-700 dark:text-slate-200 capitalize">
           {{ dateString }}
         </div>

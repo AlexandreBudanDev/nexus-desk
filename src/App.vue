@@ -80,20 +80,25 @@ const closeWindow = () => {
     </div>
 
     <!-- Windows OS Style Titlebar -->
-    <div data-tauri-drag-region class="h-6 flex justify-end items-center flex-shrink-0 z-50 w-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-default select-none">
-      <button @click="minimizeWindow" class="w-9 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors focus:outline-none text-slate-600 dark:text-slate-400">
-        <svg viewBox="0 0 10 1" class="w-2.5 h-2.5 fill-current"><rect width="10" height="1"></rect></svg>
-      </button>
-      <button @click="maximizeWindow" class="w-9 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors focus:outline-none text-slate-600 dark:text-slate-400">
-        <svg v-if="!isMaximized" viewBox="0 0 10 10" class="w-2.5 h-2.5 fill-none stroke-current stroke-[1px]"><rect x="0.5" y="0.5" width="9" height="9"></rect></svg>
-        <svg v-else viewBox="0 0 10 10" class="w-2.5 h-2.5 fill-none stroke-current stroke-[1px]">
-          <path d="M2.5 2.5h5v5h-5z" />
-          <path d="M4.5 0.5h5v5h-2" />
-        </svg>
-      </button>
-      <button @click="closeWindow" class="w-9 h-full flex items-center justify-center hover:bg-red-500 hover:text-white transition-colors focus:outline-none text-slate-600 dark:text-slate-400">
+    <div data-tauri-drag-region class="h-6 flex justify-between items-center flex-shrink-0 z-50 w-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-default select-none">
+      <div data-tauri-drag-region class="flex items-center gap-2 pl-3 h-full select-none">
+        <img src="./assets/nexus-logo.svg" alt="Nexus Desk" class="w-3.5 h-3.5 rounded-[3px] object-contain pointer-events-none" />
+      </div>
+      <div class="flex items-center h-full">
+        <button @click="minimizeWindow" class="w-9 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors focus:outline-none text-slate-600 dark:text-slate-400">
+          <svg viewBox="0 0 10 1" class="w-2.5 h-2.5 fill-current"><rect width="10" height="1"></rect></svg>
+        </button>
+        <button @click="maximizeWindow" class="w-9 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors focus:outline-none text-slate-600 dark:text-slate-400">
+          <svg v-if="!isMaximized" viewBox="0 0 10 10" class="w-2.5 h-2.5 fill-none stroke-current stroke-[1px]"><rect x="0.5" y="0.5" width="9" height="9"></rect></svg>
+          <svg v-else viewBox="0 0 10 10" class="w-2.5 h-2.5 fill-none stroke-current stroke-[1px]">
+            <path d="M2.5 2.5h5v5h-5z" />
+            <path d="M4.5 0.5h5v5h-2" />
+          </svg>
+        </button>
+        <button @click="closeWindow" class="w-9 h-full flex items-center justify-center hover:bg-red-500 hover:text-white transition-colors focus:outline-none text-slate-600 dark:text-slate-400">
         <svg viewBox="0 0 10 10" class="w-2.5 h-2.5 stroke-current stroke-[1.5px]"><line x1="0" y1="0" x2="10" y2="10"></line><line x1="10" y1="0" x2="0" y2="10"></line></svg>
-      </button>
+        </button>
+      </div>
     </div>
 
     <!-- Main Widget Grid -->
