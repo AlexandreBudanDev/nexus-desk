@@ -75,7 +75,7 @@ const askAi = () => {
                   <span class="text-base">{{ model.icon }}</span>
                   <span class="font-medium text-slate-700 dark:text-slate-200">{{ model.name }}</span>
                 </div>
-                <Check v-if="selectedAi === model.id" class="w-4 h-4 text-blue-500" />
+                <Check v-if="selectedAi === model.id" class="w-4 h-4 theme-accent-text" />
               </button>
             </div>
           </Transition>
@@ -94,7 +94,7 @@ const askAi = () => {
         <button 
           @click="askAi"
           :disabled="!prompt.trim() || isTyping"
-          class="p-2.5 rounded-xl bg-blue-500 text-white shadow-md shadow-blue-500/20 hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95"
+          class="p-2.5 rounded-xl btn-theme-primary disabled:opacity-50 disabled:cursor-not-allowed transition-all active:scale-95"
         >
           <Send class="w-4 h-4" />
         </button>
@@ -106,7 +106,7 @@ const askAi = () => {
         <!-- Loading State -->
         <div v-if="isTyping" class="flex items-center gap-3 text-slate-600 dark:text-slate-300 text-sm animate-pulse p-4">
           <div class="p-2 bg-white/20 dark:bg-white/5 rounded-full">
-            <Sparkles class="w-4 h-4 text-blue-500" />
+            <Sparkles class="w-4 h-4 theme-accent-text" />
           </div>
           <span class="font-medium">{{ selectedModel.name }} génère une réponse...</span>
         </div>

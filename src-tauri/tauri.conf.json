@@ -12,12 +12,14 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Nexus Desk",
         "width": 1280,
         "height": 800,
         "center": true,
         "decorations": false,
-        "transparent": true
+        "transparent": true,
+        "shadow": true
       }
     ],
     "security": {

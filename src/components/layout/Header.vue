@@ -50,7 +50,13 @@ onUnmounted(() => {
 
 <template>
   <header class="w-full flex justify-center items-center h-full">
-    <div class="w-full flex items-center justify-between px-6 py-3 rounded-3xl backdrop-blur-xl bg-white/10 dark:bg-black/20 border border-white/20 dark:border-white/10 shadow-xl transition-all duration-300 hover:shadow-2xl hover:bg-white/15 dark:hover:bg-black/30">
+    <div 
+      class="w-full flex items-center justify-between px-6 py-3 rounded-3xl backdrop-blur-xl border shadow-xl transition-all duration-500 hover:shadow-2xl"
+      :style="{ 
+        backgroundColor: 'var(--card-bg)', 
+        borderColor: 'var(--card-border)' 
+      }"
+    >
       
       <!-- Left side (Date & Time) -->
       <div class="flex items-center gap-3">
@@ -72,7 +78,7 @@ onUnmounted(() => {
         title="Changer de thème"
       >
         <Sun v-if="!isDarkMode" class="w-5 h-5 text-amber-500" />
-        <Moon v-else class="w-5 h-5 text-blue-400" />
+        <Moon v-else class="w-5 h-5 theme-accent-text" />
       </button>
 
       <button 

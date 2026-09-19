@@ -54,7 +54,7 @@ const recentEmails = ref<Email[]>([
           class="flex items-start gap-3 p-3 rounded-2xl bg-white/20 dark:bg-black/20 border border-white/20 dark:border-white/10 backdrop-blur-md shadow-sm transition-all hover:bg-white/30 dark:hover:bg-white/10 cursor-pointer group"
         >
           <div class="relative mt-1 shrink-0">
-            <div v-if="email.unread" class="w-2 h-2 bg-blue-500 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.6)]"></div>
+            <div v-if="email.unread" class="w-2 h-2 rounded-full theme-badge-dot"></div>
             <div v-else class="w-2 h-2"></div>
           </div>
           

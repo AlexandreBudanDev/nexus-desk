@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { X } from 'lucide-vue-next';
+import { X, Check } from 'lucide-vue-next';
 import { enable, isEnabled, disable } from '@tauri-apps/plugin-autostart';
+import { useThemeStore } from '../../stores/theme';
 
 defineProps<{
   isOpen: boolean;
@@ -11,6 +12,7 @@ const emit = defineEmits<{
   (e: 'close'): void;
 }>();
 
+const themeStore = useThemeStore();
 const autostartEnabled = ref(false);
 const isLoading = ref(true);
 
@@ -55,7 +57,14 @@ const toggleAutostart = async () => {
       leave-from-class="opacity-100 scale-100"
       leave-to-class="opacity-0 scale-95"
     >
-      <div class="relative w-full max-w-2xl max-h-[80vh] overflow-y-auto backdrop-blur-2xl bg-white/40 dark:bg-black/40 border border-white/40 dark:border-white/10 shadow-2xl rounded-3xl p-8">
+      <div 
+        class="relative w-full max-w-2xl max-h-[80vh] overflow-y-auto backdrop-blur-2xl border shadow-2xl rounded-3xl p-8 transition-all duration-500"
+        :style="{ 
+          boxShadow: '0 25px 50px -12px rgba(0,0,0,0.5), 0 0 50px -10px var(--theme-glow)',
+          backgroundColor: 'var(--modal-bg)',
+          borderColor: 'var(--card-border)'
+        }"
+      >
         <div class="flex justify-between items-center mb-8">
           <h2 class="text-2xl font-bold text-slate-900 dark:text-white">Réglages</h2>
           <button 
@@ -68,11 +77,66 @@ const toggleAutostart = async () => {
         
         <div class="space-y-8">
           
+          <!-- Section: Apparence -->
+          <div class="space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Apparence</h3>
+              <span class="text-xs text-slate-400 dark:text-slate-500">Mode sombre uniquement</span>
+            </div>
+            
+            <div 
+              class="p-4 rounded-2xl border shadow-sm space-y-3 transition-colors duration-500"
+              :style="{ 
+                backgroundColor: 'var(--card-header-bg)', 
+                borderColor: 'var(--card-border)' 
+              }"
+            >
+              <div class="flex flex-col">
+                <span class="font-medium text-slate-800 dark:text-slate-200">Couleur d'ambiance</span>
+                <span class="text-xs text-slate-500 dark:text-slate-400">Personnalisez les reflets Liquid Glass du fond d'écran</span>
+              </div>
+              
+              <div class="flex items-center gap-3 pt-2">
+                <button
+                  v-for="preset in themeStore.presets"
+                  :key="preset.id"
+                  @click="themeStore.setColor(preset.id)"
+                  :class="[
+                    'group relative flex items-center justify-center w-10 h-10 rounded-full transition-all duration-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
+                    themeStore.currentColor === preset.id 
+                      ? 'ring-2 ring-white scale-110 shadow-lg' 
+                      : 'hover:scale-105 hover:opacity-90 opacity-75'
+                  ]"
+                  :title="preset.name"
+                  type="button"
+                >
+                  <span 
+                    :class="[
+                      'w-8 h-8 rounded-full flex items-center justify-center transition-all shadow-inner',
+                      preset.dotColor
+                    ]"
+                  >
+                    <Check v-if="themeStore.currentColor === preset.id" class="w-4 h-4 text-white drop-shadow" />
+                  </span>
+                </button>
+                <span class="text-xs font-medium text-slate-600 dark:text-slate-300 ml-2">
+                  {{ themeStore.currentPreset.name }}
+                </span>
+              </div>
+            </div>
+          </div>
+
           <!-- Section: Système -->
           <div class="space-y-4">
             <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Système</h3>
             
-            <div class="flex items-center justify-between p-4 rounded-2xl bg-white/30 dark:bg-black/20 border border-white/50 dark:border-white/5 shadow-sm">
+            <div 
+              class="flex items-center justify-between p-4 rounded-2xl border shadow-sm transition-colors duration-500"
+              :style="{ 
+                backgroundColor: 'var(--card-header-bg)', 
+                borderColor: 'var(--card-border)' 
+              }"
+            >
               <div class="flex flex-col">
                 <span class="font-medium text-slate-800 dark:text-slate-200">Lancement au démarrage</span>
                 <span class="text-xs text-slate-500 dark:text-slate-400">Démarrer Nexus Desk avec le système d'exploitation</span>
@@ -81,10 +145,8 @@ const toggleAutostart = async () => {
               <button 
                 @click="toggleAutostart"
                 :disabled="isLoading"
-                :class="[
-                  'relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-wait',
-                  autostartEnabled ? 'bg-blue-500' : 'bg-slate-300 dark:bg-slate-700'
-                ]"
+                class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-wait bg-slate-300 dark:bg-slate-700"
+                :style="autostartEnabled ? { backgroundColor: 'var(--theme-accent)' } : {}"
                 role="switch"
                 :aria-checked="autostartEnabled"
               >

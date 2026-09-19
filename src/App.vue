@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
 import { getCurrentWindow } from '@tauri-apps/api/window';
+import { useThemeStore } from './stores/theme';
 import Header from './components/layout/Header.vue';
 import SettingsModal from './components/settings/SettingsModal.vue';
 import MemoWidget from './components/widgets/MemoWidget.vue';
@@ -9,6 +10,7 @@ import CalendarWidget from './components/widgets/CalendarWidget.vue';
 import MailWidget from './components/widgets/MailWidget.vue';
 import AiWidget from './components/widgets/AiWidget.vue';
 
+const themeStore = useThemeStore();
 const isSettingsOpen = ref(false);
 const isMaximized = ref(false);
 let unlistenResize: (() => void) | null = null;
@@ -22,6 +24,7 @@ const checkMaximized = async () => {
 };
 
 onMounted(async () => {
+  themeStore.applyTheme(themeStore.currentColor);
   await checkMaximized();
   try {
     unlistenResize = await getCurrentWindow().onResized(() => {
@@ -51,17 +54,29 @@ const closeWindow = () => {
 </script>
 
 <template>
-  <div :class="[
-    'h-screen w-screen overflow-hidden flex flex-col font-sans text-slate-800 dark:text-slate-100 selection:bg-blue-500/30 relative bg-slate-100 dark:bg-slate-900',
-    isMaximized ? '' : 'rounded-2xl border border-black/20 dark:border-white/10 shadow-2xl'
-  ]">
+  <div 
+    :class="[
+      'h-screen w-screen overflow-hidden flex flex-col font-sans text-slate-800 dark:text-slate-100 relative transition-colors duration-500',
+      isMaximized ? '' : 'rounded-2xl border border-black/20 dark:border-white/10 shadow-2xl'
+    ]"
+    :style="{ backgroundColor: 'var(--app-bg)' }"
+  >
     
     <!-- Background Liquid Glass -->
-    <div class="absolute inset-0 -z-10 backdrop-blur-3xl overflow-hidden">
+    <div class="absolute inset-0 -z-10 backdrop-blur-3xl overflow-hidden pointer-events-none">
       <!-- Animated Orbs -->
-      <div class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-blue-400/20 dark:bg-indigo-500/30 blur-[100px] md:blur-[150px] mix-blend-multiply dark:mix-blend-screen animate-pulse" style="animation-duration: 8s;"></div>
-      <div class="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] rounded-full bg-purple-400/20 dark:bg-fuchsia-500/20 blur-[100px] md:blur-[150px] mix-blend-multiply dark:mix-blend-screen animate-pulse" style="animation-duration: 10s; animation-delay: 1s;"></div>
-      <div class="absolute top-[20%] right-[10%] w-[40%] h-[40%] rounded-full bg-teal-400/20 dark:bg-cyan-500/20 blur-[80px] md:blur-[120px] mix-blend-multiply dark:mix-blend-screen animate-pulse" style="animation-duration: 12s; animation-delay: 2s;"></div>
+      <div 
+        class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full blur-[100px] md:blur-[150px] mix-blend-multiply dark:mix-blend-screen animate-pulse transition-all duration-700"
+        style="background-color: var(--orb-1); animation-duration: 8s;"
+      ></div>
+      <div 
+        class="absolute bottom-[-10%] right-[-10%] w-[60%] h-[60%] rounded-full blur-[100px] md:blur-[150px] mix-blend-multiply dark:mix-blend-screen animate-pulse transition-all duration-700"
+        style="background-color: var(--orb-2); animation-duration: 10s; animation-delay: 1s;"
+      ></div>
+      <div 
+        class="absolute top-[20%] right-[10%] w-[40%] h-[40%] rounded-full blur-[80px] md:blur-[120px] mix-blend-multiply dark:mix-blend-screen animate-pulse transition-all duration-700"
+        style="background-color: var(--orb-3); animation-duration: 12s; animation-delay: 2s;"
+      ></div>
     </div>
 
     <!-- Windows OS Style Titlebar -->

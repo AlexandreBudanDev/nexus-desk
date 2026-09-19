@@ -83,7 +83,7 @@ const saveConfig = () => {
           <h4 class="font-semibold text-slate-800 dark:text-white text-sm mb-4">Connecter un calendrier</h4>
           <div class="space-y-2">
             <label class="text-xs font-medium text-slate-600 dark:text-slate-300">Lien iCal (.ics)</label>
-            <div class="flex items-center gap-2 bg-black/5 dark:bg-white/10 border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 focus-within:ring-2 focus-within:ring-blue-500/50 transition-all">
+            <div class="flex items-center gap-2 bg-black/5 dark:bg-white/10 border border-black/10 dark:border-white/10 rounded-lg px-3 py-2 theme-accent-ring transition-all">
               <LinkIcon class="w-4 h-4 text-slate-400 shrink-0" />
               <input 
                 v-model="calendarUrl"
@@ -95,7 +95,7 @@ const saveConfig = () => {
             <p class="text-[10px] text-slate-500 leading-tight mt-1">Collez le lien de partage public de votre calendrier (Google Agenda, Apple, Outlook, etc.).</p>
           </div>
           <div class="flex-grow"></div>
-          <button @click="saveConfig" class="w-full bg-blue-500 hover:bg-blue-600 text-white rounded-lg py-2.5 text-sm font-medium transition-colors shadow-lg shadow-blue-500/30 active:scale-[0.98]">
+          <button @click="saveConfig" class="w-full btn-theme-primary rounded-lg py-2.5 text-sm font-medium active:scale-[0.98]">
             Enregistrer
           </button>
         </div>
