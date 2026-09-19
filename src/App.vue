@@ -3,6 +3,7 @@ import { ref, onMounted, onUnmounted } from 'vue';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useThemeStore } from './stores/theme';
 import Header from './components/layout/Header.vue';
+import TitleBar from './components/layout/TitleBar.vue';
 import SettingsModal from './components/settings/SettingsModal.vue';
 import MemoWidget from './components/widgets/MemoWidget.vue';
 import TodoWidget from './components/widgets/TodoWidget.vue';
@@ -59,11 +60,15 @@ const closeWindow = () => {
       'h-screen w-screen overflow-hidden flex flex-col font-sans text-slate-800 dark:text-slate-100 relative transition-colors duration-500',
       isMaximized ? '' : 'rounded-2xl border border-black/20 dark:border-white/10 shadow-2xl'
     ]"
-    :style="{ backgroundColor: 'var(--app-bg)' }"
+    :style="{ 
+      backgroundColor: 'var(--app-bg)',
+      WebkitMaskImage: isMaximized ? 'none' : '-webkit-radial-gradient(white, black)',
+      transform: 'translateZ(0)'
+    }"
   >
     
     <!-- Background Liquid Glass -->
-    <div class="absolute inset-0 -z-10 backdrop-blur-3xl overflow-hidden pointer-events-none">
+    <div :class="['absolute inset-0 -z-10 backdrop-blur-3xl overflow-hidden pointer-events-none', isMaximized ? '' : 'rounded-2xl']">
       <!-- Animated Orbs -->
       <div 
         class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full blur-[100px] md:blur-[150px] mix-blend-multiply dark:mix-blend-screen animate-pulse transition-all duration-700"
@@ -79,27 +84,13 @@ const closeWindow = () => {
       ></div>
     </div>
 
-    <!-- Windows OS Style Titlebar -->
-    <div data-tauri-drag-region class="h-6 flex justify-between items-center flex-shrink-0 z-50 w-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-default select-none">
-      <div data-tauri-drag-region class="flex items-center gap-2 pl-3 h-full select-none">
-        <img src="./assets/nexus-logo.svg" alt="Nexus Desk" class="w-3.5 h-3.5 rounded-[3px] object-contain pointer-events-none" />
-      </div>
-      <div class="flex items-center h-full">
-        <button @click="minimizeWindow" class="w-9 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors focus:outline-none text-slate-600 dark:text-slate-400">
-          <svg viewBox="0 0 10 1" class="w-2.5 h-2.5 fill-current"><rect width="10" height="1"></rect></svg>
-        </button>
-        <button @click="maximizeWindow" class="w-9 h-full flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors focus:outline-none text-slate-600 dark:text-slate-400">
-          <svg v-if="!isMaximized" viewBox="0 0 10 10" class="w-2.5 h-2.5 fill-none stroke-current stroke-[1px]"><rect x="0.5" y="0.5" width="9" height="9"></rect></svg>
-          <svg v-else viewBox="0 0 10 10" class="w-2.5 h-2.5 fill-none stroke-current stroke-[1px]">
-            <path d="M2.5 2.5h5v5h-5z" />
-            <path d="M4.5 0.5h5v5h-2" />
-          </svg>
-        </button>
-        <button @click="closeWindow" class="w-9 h-full flex items-center justify-center hover:bg-red-500 hover:text-white transition-colors focus:outline-none text-slate-600 dark:text-slate-400">
-        <svg viewBox="0 0 10 10" class="w-2.5 h-2.5 stroke-current stroke-[1.5px]"><line x1="0" y1="0" x2="10" y2="10"></line><line x1="10" y1="0" x2="0" y2="10"></line></svg>
-        </button>
-      </div>
-    </div>
+    <!-- Adaptive Window Titlebar (macOS traffic lights / Windows controls) -->
+    <TitleBar 
+      :is-maximized="isMaximized"
+      @minimize="minimizeWindow"
+      @maximize="maximizeWindow"
+      @close="closeWindow"
+    />
 
     <!-- Main Widget Grid -->
     <main :class="['flex-1 w-full min-h-0 transition-all duration-300', isSettingsOpen ? 'blur-sm scale-[0.995]' : '']">

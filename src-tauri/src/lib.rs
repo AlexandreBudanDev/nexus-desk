@@ -6,6 +6,10 @@ fn greet(name: &str) -> String {
 
 use tauri::Manager;
 
+
+#[cfg(target_os = "windows")]
+use window_vibrancy::{apply_acrylic, apply_mica};
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -17,6 +21,15 @@ pub fn run() {
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_shadow(true);
+
+
+                #[cfg(target_os = "windows")]
+                {
+                    // Apply Mica effect on Windows 11 if possible, or fallback to Acrylic
+                    if apply_mica(&window, None).is_err() {
+                        let _ = apply_acrylic(&window, Some((18, 18, 18, 125)));
+                    }
+                }
             }
             Ok(())
         })
