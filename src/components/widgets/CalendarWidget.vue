@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, onMounted, computed, watch } from 'vue';
+import { ref, onMounted, onUnmounted, computed, watch } from 'vue';
 import WidgetCard from './WidgetCard.vue';
 import { Calendar as CalendarIcon, Settings2, Link as LinkIcon } from 'lucide-vue-next';
 
@@ -21,31 +21,33 @@ const events = ref<CalendarEvent[]>([
   { id: '2', title: 'Revue de Design UI', time: '14:30', color: 'bg-purple-500' },
 ]);
 
+// Refreshed periodically so the displayed day rolls over at midnight
+const now = ref(new Date());
+let timer: ReturnType<typeof setInterval>;
+
 onMounted(() => {
   const savedUrl = localStorage.getItem(STORAGE_KEY);
   if (savedUrl) {
     calendarUrl.value = savedUrl;
   }
+  timer = setInterval(() => {
+    now.value = new Date();
+  }, 60_000);
+});
+
+onUnmounted(() => {
+  clearInterval(timer);
 });
 
 watch(calendarUrl, (newUrl) => {
   localStorage.setItem(STORAGE_KEY, newUrl);
 });
 
-const todayDate = computed(() => {
-  const now = new Date();
-  return now.getDate();
-});
+const todayDate = computed(() => now.value.getDate());
 
-const todayMonth = computed(() => {
-  const now = new Date();
-  return now.toLocaleDateString('fr-FR', { month: 'long' });
-});
+const todayMonth = computed(() => now.value.toLocaleDateString('fr-FR', { month: 'long' }));
 
-const todayDayName = computed(() => {
-  const now = new Date();
-  return now.toLocaleDateString('fr-FR', { weekday: 'long' });
-});
+const todayDayName = computed(() => now.value.toLocaleDateString('fr-FR', { weekday: 'long' }));
 
 const saveConfig = () => {
   isEditingConfig.value = false;
@@ -139,19 +141,3 @@ const saveConfig = () => {
     </div>
   </WidgetCard>
 </template>
-
-<style scoped>
-.custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.3);
-  border-radius: 4px;
-}
-.custom-scrollbar:hover::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.5);
-}
-</style>

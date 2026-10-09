@@ -18,7 +18,8 @@ onMounted(() => {
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {
     try {
-      todos.value = JSON.parse(saved);
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed)) todos.value = parsed;
     } catch (e) {
       console.error(e);
     }
@@ -82,7 +83,7 @@ const removeTodo = (id: string) => {
           :key="f"
           @click="filter = f"
           :class="[
-            'text-xs px-3 py-1 rounded-full capitalize transition-all',
+            'text-xs px-2.5 py-1 rounded-full whitespace-nowrap transition-all',
             filter === f 
               ? 'theme-tab-active font-semibold' 
               : 'bg-black/5 dark:bg-white/5 text-slate-600 dark:text-slate-400 hover:bg-black/10 dark:hover:bg-white/10'
@@ -122,19 +123,3 @@ const removeTodo = (id: string) => {
     </div>
   </WidgetCard>
 </template>
-
-<style scoped>
-.custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.3);
-  border-radius: 4px;
-}
-.custom-scrollbar:hover::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.5);
-}
-</style>

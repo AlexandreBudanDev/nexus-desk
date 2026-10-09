@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue';
+import { storeToRefs } from 'pinia';
 import { Settings, Sun, Moon } from 'lucide-vue-next';
+import { useThemeStore } from '../../stores/theme';
 
 const emit = defineEmits<{
   (e: 'open-settings'): void;
@@ -9,38 +11,18 @@ const emit = defineEmits<{
 const timeString = ref('');
 const dateString = ref('');
 let timer: ReturnType<typeof setInterval>;
-const isDarkMode = ref(false);
+const themeStore = useThemeStore();
+const { isDarkMode } = storeToRefs(themeStore);
 
 const updateTime = () => {
   const now = new Date();
-  timeString.value = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  dateString.value = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
-};
-
-const toggleTheme = () => {
-  isDarkMode.value = !isDarkMode.value;
-  if (isDarkMode.value) {
-    document.documentElement.classList.add('dark');
-    localStorage.setItem('theme', 'dark');
-  } else {
-    document.documentElement.classList.remove('dark');
-    localStorage.setItem('theme', 'light');
-  }
+  timeString.value = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  dateString.value = now.toLocaleDateString('fr-FR', { weekday: 'long', month: 'long', day: 'numeric' });
 };
 
 onMounted(() => {
   updateTime();
   timer = setInterval(updateTime, 1000);
-  
-  // Initialize theme
-  const savedTheme = localStorage.getItem('theme');
-  if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-    isDarkMode.value = true;
-    document.documentElement.classList.add('dark');
-  } else {
-    isDarkMode.value = false;
-    document.documentElement.classList.remove('dark');
-  }
 });
 
 onUnmounted(() => {
@@ -78,7 +60,7 @@ onUnmounted(() => {
       <div class="flex items-center gap-2">
       
       <button 
-        @click="toggleTheme" 
+        @click="themeStore.toggleDarkMode()" 
         class="p-2 -mr-2 rounded-full hover:bg-black/5 dark:hover:bg-white/10 transition-colors"
         title="Changer de thème"
       >

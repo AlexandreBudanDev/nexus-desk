@@ -164,6 +164,45 @@ body {
   background-color: var(--btn-hover);
 }
 
+.theme-tab-active {
+  background-color: var(--btn-bg);
+  box-shadow: 0 2px 8px 0 var(--btn-shadow);
+  color: #ffffff;
+}
+
 .theme-accent-text {
   color: var(--theme-accent);
+}
+
+.theme-accent-hover:hover,
+.group:hover .theme-accent-hover {
+  color: var(--theme-accent);
+}
+
+.theme-badge-dot {
+  background-color: var(--theme-accent);
+  box-shadow: 0 0 8px var(--btn-shadow);
+}
+
+.theme-accent-ring:focus,
+.theme-accent-ring:focus-within {
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 0 2px var(--btn-shadow);
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.3);
+  border-radius: 4px;
+}
+
+.custom-scrollbar:hover::-webkit-scrollbar-thumb {
+  background: rgba(156, 163, 175, 0.5);
 }
