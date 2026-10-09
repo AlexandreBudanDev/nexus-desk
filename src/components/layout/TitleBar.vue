@@ -32,16 +32,17 @@ const handleGreenButtonClick = (event: MouseEvent) => {
   }
 };
 
-const handleTitleBarDblClick = () => {
-  emit('maximize');
-};
-
 const handleKeyDown = (e: KeyboardEvent) => {
   if (e.key === 'Alt') isAltPressed.value = true;
 };
 
 const handleKeyUp = (e: KeyboardEvent) => {
   if (e.key === 'Alt') isAltPressed.value = false;
+};
+
+// keyup is never delivered if the window loses focus while Alt is held
+const handleBlur = () => {
+  isAltPressed.value = false;
 };
 
 onMounted(() => {
@@ -51,18 +52,19 @@ onMounted(() => {
 
   window.addEventListener('keydown', handleKeyDown);
   window.addEventListener('keyup', handleKeyUp);
+  window.addEventListener('blur', handleBlur);
 });
 
 onUnmounted(() => {
   window.removeEventListener('keydown', handleKeyDown);
   window.removeEventListener('keyup', handleKeyUp);
+  window.removeEventListener('blur', handleBlur);
 });
 </script>
 
 <template>
   <div 
     data-tauri-drag-region 
-    @dblclick="handleTitleBarDblClick"
     class="h-7 flex items-center justify-between flex-shrink-0 z-50 w-full px-3 text-xs select-none cursor-default transition-colors dark:bg-black/80 bg-black/20"
   >
     <!-- MACOS LAYOUT -->
@@ -134,7 +136,7 @@ onUnmounted(() => {
       </div>
 
       <!-- Center: App Title / Drag Region -->
-      <div data-tauri-drag-region class="flex items-center gap-1.5 text-[11px] font-medium pointer-events-none dark:text-white/80 light:text-black/80">
+      <div data-tauri-drag-region class="flex items-center gap-1.5 text-[11px] font-medium pointer-events-none text-black/80 dark:text-white/80">
         <img src="../../assets/nexus-logo.svg" alt="Nexus Desk" class="w-3.5 h-3.5 rounded-[3px] object-contain" />
         <span>Nexus Desk</span>
       </div>

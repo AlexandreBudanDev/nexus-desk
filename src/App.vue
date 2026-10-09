@@ -11,7 +11,7 @@ import CalendarWidget from './components/widgets/CalendarWidget.vue';
 import MailWidget from './components/widgets/MailWidget.vue';
 import AiWidget from './components/widgets/AiWidget.vue';
 
-const themeStore = useThemeStore();
+useThemeStore();
 const isSettingsOpen = ref(false);
 const isMaximized = ref(false);
 const isFullscreen = ref(false);
@@ -40,7 +40,6 @@ const handleKeyDown = (e: KeyboardEvent) => {
 };
 
 onMounted(async () => {
-  themeStore.applyTheme(themeStore.currentColor);
   await checkWindowState();
   try {
     unlistenResize = await getCurrentWindow().onResized(() => {
@@ -62,7 +61,13 @@ const minimizeWindow = () => {
 };
 const maximizeWindow = async () => {
   try { 
-    await getCurrentWindow().toggleMaximize(); 
+    const win = getCurrentWindow();
+    // "Restore" while fullscreen must leave fullscreen, not toggle the hidden maximized state
+    if (await win.isFullscreen()) {
+      await win.setFullscreen(false);
+    } else {
+      await win.toggleMaximize();
+    }
     await checkWindowState();
   } catch (e) { console.warn('Tauri API error:', e); }
 };
@@ -133,8 +138,8 @@ const closeWindow = () => {
         <CalendarWidget class="col-start-1 col-span-1 row-start-5 row-span-4" />
         
         <!-- Zone Centrale -->
-        <AiWidget class="col-start-2 col-span-3 row-start-2 row-span-1" />
-        <!-- Lignes 3 à 8 (col 2-4) vides pour l'instant -->
+        <AiWidget class="col-start-2 col-span-3 row-start-2 row-span-3" />
+        <!-- Lignes 5 à 8 (col 2-4) vides pour l'instant -->
         
         <!-- Colonne Droite -->
         <TodoWidget class="col-start-5 col-span-1 row-start-2 row-span-3" />
