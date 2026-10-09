@@ -82,10 +82,10 @@ Zone centrale de la grille (colonnes 2–4, lignes 5–8) : vide, réservée aux
 
 ## Dette connue et points d'attention
 
-- **Noms de gabarit non renommés** : `tauri-app` (package npm, crate, `productName`) et
-  `com.alex.tauri-app` (identifiant). Changer l'identifiant déplace le dossier de données de l'app
-  → **perte du `localStorage` des installations existantes**, et il faut mettre à jour `APP_NAME` /
-  `APP_ID` du Makefile. À ne faire qu'avec l'accord de l'utilisateur.
+- **Nommage** : nom affiché et bundle `Nexus Desk` (`productName`), binaire / crate / package npm
+  `nexus-desk`, identifiant `com.alexandrebudan.nexusdesk`. L'identifiant détermine le dossier de
+  données de l'app : **ne plus le changer**, sinon le `localStorage` des installations existantes
+  est perdu. Le Makefile reprend ces valeurs (`APP_NAME`, `PRODUCT_NAME`, `APP_ID`).
 - **`csp: null`** dans `tauri.conf.json` : aucune Content Security Policy. À définir avant d'ajouter
   des appels réseau ou de manipuler des clés API.
 - **Clés API (à venir)** : ne pas les stocker dans `localStorage` ni les exposer au WebView ; faire

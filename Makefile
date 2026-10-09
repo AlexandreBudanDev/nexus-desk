@@ -1,7 +1,9 @@
-# Makefile for Nexus Desk (Tauri App)
+# Makefile for Nexus Desk
 
-APP_NAME = tauri-app
-APP_ID = com.alex.tauri-app
+# APP_NAME : binaire et paquet ; PRODUCT_NAME : nom affiché et nom du bundle
+APP_NAME = nexus-desk
+PRODUCT_NAME = Nexus Desk
+APP_ID = com.alexandrebudan.nexusdesk
 
 ifeq ($(OS),Windows_NT)
 	DETECTED_OS := Windows
@@ -64,7 +66,7 @@ else ifeq ($(DETECTED_OS),Windows)
 		exit 1; \
 	fi
 else
-	@DEB_FILE=$$(ls -1 src-tauri/target/release/bundle/deb/$(APP_NAME)_*.deb 2>/dev/null | tail -n 1); \
+	@DEB_FILE=$$(ls -1 src-tauri/target/release/bundle/deb/*.deb 2>/dev/null | tail -n 1); \
 	if [ -n "$$DEB_FILE" ]; then \
 		echo "Installation de $$DEB_FILE..."; \
 		sudo dpkg -i "$$DEB_FILE"; \
@@ -77,8 +79,8 @@ endif
 ## Désinstallation de l'application
 uninstall:
 ifeq ($(DETECTED_OS),macOS)
-	@echo "Désinstallation de $(APP_NAME) de /Applications..."
-	@rm -rf "/Applications/$(APP_NAME).app" "/Applications/Nexus Desk.app"
+	@echo "Désinstallation de $(PRODUCT_NAME) de /Applications..."
+	@rm -rf "/Applications/$(PRODUCT_NAME).app"
 	@echo "Désinstallation terminée."
 else ifeq ($(DETECTED_OS),Windows)
 	@echo "Sous Windows, veuillez désinstaller l'application via 'Paramètres > Applications installées'."
@@ -90,12 +92,10 @@ endif
 ## Lancer l'application
 open:
 ifeq ($(DETECTED_OS),macOS)
-	@if [ -d "/Applications/$(APP_NAME).app" ]; then \
-		open "/Applications/$(APP_NAME).app"; \
-	elif [ -d "/Applications/Nexus Desk.app" ]; then \
-		open "/Applications/Nexus Desk.app"; \
-	elif [ -d "src-tauri/target/release/bundle/macos/$(APP_NAME).app" ]; then \
-		open "src-tauri/target/release/bundle/macos/$(APP_NAME).app"; \
+	@if [ -d "/Applications/$(PRODUCT_NAME).app" ]; then \
+		open "/Applications/$(PRODUCT_NAME).app"; \
+	elif [ -d "src-tauri/target/release/bundle/macos/$(PRODUCT_NAME).app" ]; then \
+		open "src-tauri/target/release/bundle/macos/$(PRODUCT_NAME).app"; \
 	else \
 		echo "Erreur : Application non trouvée. Lancez 'make build' ou 'make install'."; \
 	fi
