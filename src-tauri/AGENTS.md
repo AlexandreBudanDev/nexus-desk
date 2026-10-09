@@ -11,7 +11,7 @@ Tauri 2 (Rust, édition 2021). Lire d'abord [../AGENTS.md](../AGENTS.md).
 | `tauri.conf.json` | Fenêtre `main` 1280×800, sans décorations, transparente ; `macOSPrivateApi: true` (requis pour la transparence) ; commandes de build front |
 | `capabilities/default.json` | Permissions accordées à la fenêtre `main` |
 | `Cargo.toml` | `window-vibrancy` n'est une dépendance que sous Windows |
-| `icons/` | Icônes générées (`npm run tauri icon <png>`), ne pas éditer à la main |
+| `icons/` | Icônes générées depuis le logo (`npx tauri icon src/assets/nexus-logo.svg`), ne pas éditer à la main |
 | `gen/`, `target/` | Générés, ignorés par git |
 
 Aucune commande `#[tauri::command]` n'existe : il n'y a pas de `invoke_handler`. Pour en ajouter
@@ -34,6 +34,9 @@ dans `gen/schemas/desktop-schema.json` (régénéré par `cargo check`).
 - **Cache de build et déplacement du projet** : `target/` contient des chemins absolus. Si le
   dossier du projet est déplacé, `cargo` échoue avec `failed to read plugin permissions: … No such
   file or directory` → `cargo clean`.
+- **Icônes régénérées mais ancienne icône dans le Dock** : les icônes sont embarquées dans le
+  binaire à la compilation et Cargo ne surveille pas `icons/`. Forcer une recompilation
+  (`touch src-tauri/build.rs`), puis `killall Dock` si macOS garde l'ancienne en cache.
 - Le code sous `#[cfg(target_os = "windows")]` n'est pas compilé sur macOS : `cargo check` local ne
   le valide pas.
 - `transparent: true` + `decorations: false` : l'arrondi et la bordure sont dessinés par le
