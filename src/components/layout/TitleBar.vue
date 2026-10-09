@@ -1,30 +1,69 @@
 <script setup lang="ts">
-import { ref, onMounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 
-defineProps<{
+const props = defineProps<{
   isMaximized: boolean;
+  isFullscreen?: boolean;
 }>();
 
 const emit = defineEmits<{
   (e: 'minimize'): void;
   (e: 'maximize'): void;
+  (e: 'toggleFullscreen'): void;
   (e: 'close'): void;
 }>();
 
 const isMac = ref(false);
 const isTrafficLightHovered = ref(false);
+const isAltPressed = ref(false);
+
+const greenButtonTitle = computed(() => {
+  if (props.isFullscreen) {
+    return 'Quitter le plein écran';
+  }
+  return isAltPressed.value ? 'Agrandir' : 'Activer le plein écran (Option pour agrandir)';
+});
+
+const handleGreenButtonClick = (event: MouseEvent) => {
+  if (event.altKey) {
+    emit('maximize');
+  } else {
+    emit('toggleFullscreen');
+  }
+};
+
+const handleTitleBarDblClick = () => {
+  emit('maximize');
+};
+
+const handleKeyDown = (e: KeyboardEvent) => {
+  if (e.key === 'Alt') isAltPressed.value = true;
+};
+
+const handleKeyUp = (e: KeyboardEvent) => {
+  if (e.key === 'Alt') isAltPressed.value = false;
+};
 
 onMounted(() => {
   const ua = navigator.userAgent.toLowerCase();
   const platform = navigator.platform?.toLowerCase() || '';
   isMac.value = ua.includes('mac') || platform.includes('mac');
+
+  window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('keyup', handleKeyUp);
+});
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeyDown);
+  window.removeEventListener('keyup', handleKeyUp);
 });
 </script>
 
 <template>
   <div 
     data-tauri-drag-region 
-    class="h-7 flex items-center justify-between flex-shrink-0 z-50 w-full px-3 text-xs select-none cursor-default transition-colors hover:bg-black/[0.03] dark:hover:bg-white/[0.03]"
+    @dblclick="handleTitleBarDblClick"
+    class="h-7 flex items-center justify-between flex-shrink-0 z-50 w-full px-3 text-xs select-none cursor-default transition-colors dark:bg-black/80 bg-black/20"
   >
     <!-- MACOS LAYOUT -->
     <template v-if="isMac">
@@ -65,10 +104,10 @@ onMounted(() => {
           </svg>
         </button>
 
-        <!-- Maximize (Green) -->
+        <!-- Maximize / Fullscreen (Green) -->
         <button 
-          @click.stop="emit('maximize')" 
-          title="Agrandir"
+          @click.stop="handleGreenButtonClick($event)" 
+          :title="greenButtonTitle"
           class="w-3 h-3 rounded-full bg-[#27c93f] border border-[#1aab29] flex items-center justify-center transition-all duration-150 active:brightness-75 focus:outline-none"
         >
           <svg 
@@ -76,15 +115,27 @@ onMounted(() => {
             viewBox="0 0 6 6" 
             class="w-1.5 h-1.5 fill-[#003b07]"
           >
-            <polygon points="0,0 2.5,0 0,2.5" />
-            <polygon points="6,6 3.5,6 6,3.5" />
+            <!-- When Alt is pressed, show plus '+' sign (zoom/maximize) -->
+            <template v-if="isAltPressed">
+              <polygon points="2.5,0 3.5,0 3.5,2.5 6,2.5 6,3.5 3.5,3.5 3.5,6 2.5,6 2.5,3.5 0,3.5 0,2.5 2.5,2.5" />
+            </template>
+            <!-- When in Fullscreen, show inward arrows '⤡' (exit fullscreen) -->
+            <template v-else-if="isFullscreen">
+              <polygon points="0,2.5 2.5,2.5 2.5,0" />
+              <polygon points="6,3.5 3.5,3.5 3.5,6" />
+            </template>
+            <!-- Standard: outward arrows '⤢' (enter fullscreen) -->
+            <template v-else>
+              <polygon points="0,0 2.5,0 0,2.5" />
+              <polygon points="6,6 3.5,6 6,3.5" />
+            </template>
           </svg>
         </button>
       </div>
 
       <!-- Center: App Title / Drag Region -->
-      <div data-tauri-drag-region class="flex items-center gap-1.5 text-[11px] font-medium text-slate-500/80 dark:text-slate-400/80 pointer-events-none">
-        <img src="../../assets/nexus-logo.svg" alt="Nexus Desk" class="w-3.5 h-3.5 rounded-[3px] object-contain opacity-80" />
+      <div data-tauri-drag-region class="flex items-center gap-1.5 text-[11px] font-medium pointer-events-none dark:text-white/80 light:text-black/80">
+        <img src="../../assets/nexus-logo.svg" alt="Nexus Desk" class="w-3.5 h-3.5 rounded-[3px] object-contain" />
         <span>Nexus Desk</span>
       </div>
 
@@ -119,10 +170,10 @@ onMounted(() => {
         <!-- Maximize / Restore -->
         <button 
           @click.stop="emit('maximize')" 
-          :title="isMaximized ? 'Restaurer' : 'Agrandir'"
+          :title="(isMaximized || isFullscreen) ? 'Restaurer' : 'Agrandir'"
           class="w-11 h-7 flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 transition-colors focus:outline-none text-slate-600 dark:text-slate-400"
         >
-          <svg v-if="!isMaximized" viewBox="0 0 10 10" class="w-2.5 h-2.5 fill-none stroke-current stroke-[1px]">
+          <svg v-if="!(isMaximized || isFullscreen)" viewBox="0 0 10 10" class="w-2.5 h-2.5 fill-none stroke-current stroke-[1px]">
             <rect x="0.5" y="0.5" width="9" height="9"></rect>
           </svg>
           <svg v-else viewBox="0 0 10 10" class="w-2.5 h-2.5 fill-none stroke-current stroke-[1px]">
