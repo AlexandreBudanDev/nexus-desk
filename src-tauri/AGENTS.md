@@ -11,7 +11,7 @@ Tauri 2 (Rust, édition 2021). Lire d'abord [../AGENTS.md](../AGENTS.md).
 | `tauri.conf.json` | Fenêtre `main` 1280×800, sans décorations, transparente ; `macOSPrivateApi: true` (requis pour la transparence) ; commandes de build front |
 | `capabilities/default.json` | Permissions accordées à la fenêtre `main` |
 | `Cargo.toml` | `window-vibrancy` n'est une dépendance que sous Windows |
-| `icons/` | Icônes générées (`npm run tauri icon <png>`), ne pas éditer à la main |
+| `icons/` | Icônes générées depuis le logo (`npx tauri icon src/assets/nexus-logo.svg`), ne pas éditer à la main |
 | `gen/`, `target/` | Générés, ignorés par git |
 
 Aucune commande `#[tauri::command]` n'existe : il n'y a pas de `invoke_handler`. Pour en ajouter

@@ -92,4 +92,5 @@ Zone centrale de la grille (colonnes 2–4, lignes 5–8) : vide, réservée aux
   les appels depuis Rust (commande Tauri) avec un stockage sécurisé (trousseau système).
 - **Pas de taille minimale de fenêtre** : la grille 5×8 fixe se dégrade sous ~1100×700.
 - Les libellés de modèles IA (`AiWidget.vue`) sont des valeurs de maquette obsolètes.
-- `src/assets/nexus-logo.png` et `nexus-logo-1024.png` ne sont pas importés par le code (sources des icônes).
+- **Logo** : `src/assets/nexus-logo.svg` est la source unique (interface, favicon et icônes).
+  Après modification, régénérer les icônes avec `npx tauri icon src/assets/nexus-logo.svg`.
