@@ -1,11 +1,4 @@
-// Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-#[tauri::command]
-fn greet(name: &str) -> String {
-    format!("Hello, {}! You've been greeted from Rust!", name)
-}
-
 use tauri::Manager;
-
 
 #[cfg(target_os = "windows")]
 use window_vibrancy::{apply_acrylic, apply_mica};
@@ -22,7 +15,6 @@ pub fn run() {
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_shadow(true);
 
-
                 #[cfg(target_os = "windows")]
                 {
                     // Apply Mica effect on Windows 11 if possible, or fallback to Acrylic
@@ -33,7 +25,6 @@ pub fn run() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![greet])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
