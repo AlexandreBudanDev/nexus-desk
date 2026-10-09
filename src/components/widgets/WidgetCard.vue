@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const props = defineProps<{
+defineProps<{
   title?: string;
   status?: 'loading' | 'success' | 'error';
 }>();
@@ -42,43 +42,3 @@ const props = defineProps<{
     </div>
   </div>
 </template>
-
-<style scoped>
-/* Classes sémantiques dédiées aux composants et éléments internes des widgets */
-:deep(.btn-theme-primary) {
-  background-color: var(--btn-bg);
-  box-shadow: 0 4px 14px 0 var(--btn-shadow);
-  color: #ffffff;
-  transition: all 0.2s ease;
-}
-
-:deep(.btn-theme-primary:hover:not(:disabled)) {
-  background-color: var(--btn-hover);
-}
-
-:deep(.theme-tab-active) {
-  background-color: var(--btn-bg);
-  box-shadow: 0 2px 8px 0 var(--btn-shadow);
-  color: #ffffff;
-}
-
-:deep(.theme-accent-text) {
-  color: var(--theme-accent);
-}
-
-:deep(.theme-accent-hover:hover),
-:deep(.group:hover .theme-accent-hover) {
-  color: var(--theme-accent);
-}
-
-:deep(.theme-badge-dot) {
-  background-color: var(--theme-accent);
-  box-shadow: 0 0 8px var(--btn-shadow);
-}
-
-:deep(.theme-accent-ring:focus),
-:deep(.theme-accent-ring:focus-within) {
-  border-color: var(--theme-accent);
-  box-shadow: 0 0 0 2px var(--btn-shadow);
-}
-</style>

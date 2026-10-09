@@ -8,6 +8,8 @@ const selectedAi = ref('gemini');
 const isDropdownOpen = ref(false);
 const responseText = ref('');
 const isTyping = ref(false);
+// Model that produced (or is producing) the displayed answer, independent of later selector changes
+const responseModelName = ref('');
 
 const aiModels = [
   { id: 'gemini', name: 'Gemini Pro', icon: '✨' },
@@ -29,11 +31,13 @@ const askAi = () => {
   prompt.value = '';
   isTyping.value = true;
   responseText.value = '';
+  const modelName = selectedModel.value.name;
+  responseModelName.value = modelName;
   
   // Simulation de réponse (la vraie implémentation appellera l'API choisie)
   setTimeout(() => {
     isTyping.value = false;
-    responseText.value = `Voici une réponse générée par ${selectedModel.value.name} pour la question : "${question}".\n\nVous pourrez intégrer les clés d'API (OpenAI, Anthropic, Google) dans les réglages globaux pour exécuter de vraies requêtes réseau directement depuis Tauri.`;
+    responseText.value = `Voici une réponse générée par ${modelName} pour la question : "${question}".\n\nVous pourrez intégrer les clés d'API (OpenAI, Anthropic, Google) dans les réglages globaux pour exécuter de vraies requêtes réseau directement depuis Tauri.`;
   }, 1200);
 };
 </script>
@@ -108,14 +112,14 @@ const askAi = () => {
           <div class="p-2 bg-white/20 dark:bg-white/5 rounded-full">
             <Sparkles class="w-4 h-4 theme-accent-text" />
           </div>
-          <span class="font-medium">{{ selectedModel.name }} génère une réponse...</span>
+          <span class="font-medium">{{ responseModelName }} génère une réponse...</span>
         </div>
         
         <!-- Response Content -->
-        <div v-else-if="responseText" class="relative group animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <div v-else-if="responseText" class="relative group">
           <div class="p-5 rounded-3xl border border-white/20 dark:border-white/10 bg-white/20 dark:bg-black/30 shadow-sm backdrop-blur-md">
             <div class="flex items-center gap-2 mb-3">
-              <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ selectedModel.name }}</span>
+              <span class="text-xs font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">{{ responseModelName }}</span>
             </div>
             <p class="text-sm text-slate-800 dark:text-slate-200 leading-relaxed whitespace-pre-wrap">{{ responseText }}</p>
           </div>
@@ -133,19 +137,3 @@ const askAi = () => {
     </div>
   </WidgetCard>
 </template>
-
-<style scoped>
-.custom-scrollbar::-webkit-scrollbar {
-  width: 4px;
-}
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.3);
-  border-radius: 4px;
-}
-.custom-scrollbar:hover::-webkit-scrollbar-thumb {
-  background: rgba(156, 163, 175, 0.5);
-}
-</style>

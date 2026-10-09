@@ -11,33 +11,49 @@ import CalendarWidget from './components/widgets/CalendarWidget.vue';
 import MailWidget from './components/widgets/MailWidget.vue';
 import AiWidget from './components/widgets/AiWidget.vue';
 
-const themeStore = useThemeStore();
+useThemeStore();
 const isSettingsOpen = ref(false);
 const isMaximized = ref(false);
+const isFullscreen = ref(false);
 let unlistenResize: (() => void) | null = null;
 
-const checkMaximized = async () => {
+const checkWindowState = async () => {
   try {
-    isMaximized.value = await getCurrentWindow().isMaximized();
+    const win = getCurrentWindow();
+    const [maximized, fullscreen] = await Promise.all([
+      win.isMaximized(),
+      win.isFullscreen(),
+    ]);
+    isMaximized.value = maximized;
+    isFullscreen.value = fullscreen;
   } catch (e) {
-    console.warn('Tauri API error (isMaximized):', e);
+    console.warn('Tauri API error (checkWindowState):', e);
+  }
+};
+
+const handleKeyDown = (e: KeyboardEvent) => {
+  // macOS shortcut (Cmd+Ctrl+F) or F11 for global fullscreen toggle
+  if ((e.metaKey && e.ctrlKey && e.key.toLowerCase() === 'f') || e.key === 'F11') {
+    e.preventDefault();
+    toggleFullscreen();
   }
 };
 
 onMounted(async () => {
-  themeStore.applyTheme(themeStore.currentColor);
-  await checkMaximized();
+  await checkWindowState();
   try {
     unlistenResize = await getCurrentWindow().onResized(() => {
-      checkMaximized();
+      checkWindowState();
     });
   } catch (e) {
     console.warn('Tauri API error (onResized):', e);
   }
+  window.addEventListener('keydown', handleKeyDown);
 });
 
 onUnmounted(() => {
   if (unlistenResize) unlistenResize();
+  window.removeEventListener('keydown', handleKeyDown);
 });
 
 const minimizeWindow = () => {
@@ -45,9 +61,23 @@ const minimizeWindow = () => {
 };
 const maximizeWindow = async () => {
   try { 
-    await getCurrentWindow().toggleMaximize(); 
-    await checkMaximized();
+    const win = getCurrentWindow();
+    // "Restore" while fullscreen must leave fullscreen, not toggle the hidden maximized state
+    if (await win.isFullscreen()) {
+      await win.setFullscreen(false);
+    } else {
+      await win.toggleMaximize();
+    }
+    await checkWindowState();
   } catch (e) { console.warn('Tauri API error:', e); }
+};
+const toggleFullscreen = async () => {
+  try {
+    const win = getCurrentWindow();
+    const current = await win.isFullscreen();
+    await win.setFullscreen(!current);
+    await checkWindowState();
+  } catch (e) { console.warn('Tauri API error (toggleFullscreen):', e); }
 };
 const closeWindow = () => {
   try { getCurrentWindow().close(); } catch (e) { console.warn('Tauri API error:', e); }
@@ -58,17 +88,17 @@ const closeWindow = () => {
   <div 
     :class="[
       'h-screen w-screen overflow-hidden flex flex-col font-sans text-slate-800 dark:text-slate-100 relative transition-colors duration-500',
-      isMaximized ? '' : 'rounded-2xl border border-black/20 dark:border-white/10 shadow-2xl'
+      (isMaximized || isFullscreen) ? '' : 'rounded-2xl border border-black/20 dark:border-white/10 shadow-2xl'
     ]"
     :style="{ 
       backgroundColor: 'var(--app-bg)',
-      WebkitMaskImage: isMaximized ? 'none' : '-webkit-radial-gradient(white, black)',
+      WebkitMaskImage: (isMaximized || isFullscreen) ? 'none' : '-webkit-radial-gradient(white, black)',
       transform: 'translateZ(0)'
     }"
   >
     
     <!-- Background Liquid Glass -->
-    <div :class="['absolute inset-0 -z-10 backdrop-blur-3xl overflow-hidden pointer-events-none', isMaximized ? '' : 'rounded-2xl']">
+    <div :class="['absolute inset-0 -z-10 backdrop-blur-3xl overflow-hidden pointer-events-none', (isMaximized || isFullscreen) ? '' : 'rounded-2xl']">
       <!-- Animated Orbs -->
       <div 
         class="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full blur-[100px] md:blur-[150px] mix-blend-multiply dark:mix-blend-screen animate-pulse transition-all duration-700"
@@ -87,8 +117,10 @@ const closeWindow = () => {
     <!-- Adaptive Window Titlebar (macOS traffic lights / Windows controls) -->
     <TitleBar 
       :is-maximized="isMaximized"
+      :is-fullscreen="isFullscreen"
       @minimize="minimizeWindow"
       @maximize="maximizeWindow"
+      @toggle-fullscreen="toggleFullscreen"
       @close="closeWindow"
     />
 
@@ -106,8 +138,8 @@ const closeWindow = () => {
         <CalendarWidget class="col-start-1 col-span-1 row-start-5 row-span-4" />
         
         <!-- Zone Centrale -->
-        <AiWidget class="col-start-2 col-span-3 row-start-2 row-span-1" />
-        <!-- Lignes 3 à 8 (col 2-4) vides pour l'instant -->
+        <AiWidget class="col-start-2 col-span-3 row-start-2 row-span-3" />
+        <!-- Lignes 5 à 8 (col 2-4) vides pour l'instant -->
         
         <!-- Colonne Droite -->
         <TodoWidget class="col-start-5 col-span-1 row-start-2 row-span-3" />

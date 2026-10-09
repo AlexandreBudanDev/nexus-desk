@@ -44,6 +44,7 @@ export const COLOR_PRESETS: Record<ColorPresetId, ColorPreset> = {
 };
 
 const LOCAL_STORAGE_THEME_KEY = 'nexus-desk-theme-color';
+const LOCAL_STORAGE_MODE_KEY = 'theme';
 
 export const useThemeStore = defineStore('theme', () => {
   const savedColor = localStorage.getItem(LOCAL_STORAGE_THEME_KEY) as ColorPresetId | null;
@@ -62,6 +63,24 @@ export const useThemeStore = defineStore('theme', () => {
 
   const currentPreset = computed(() => COLOR_PRESETS[currentColor.value]);
 
+  // Light / dark mode: saved choice first, OS preference otherwise
+  const savedMode = localStorage.getItem(LOCAL_STORAGE_MODE_KEY);
+  const isDarkMode = ref(
+    savedMode ? savedMode === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches
+  );
+
+  const applyMode = () => {
+    document.documentElement.classList.toggle('dark', isDarkMode.value);
+  };
+
+  applyMode();
+
+  const toggleDarkMode = () => {
+    isDarkMode.value = !isDarkMode.value;
+    localStorage.setItem(LOCAL_STORAGE_MODE_KEY, isDarkMode.value ? 'dark' : 'light');
+    applyMode();
+  };
+
   const setColor = (color: ColorPresetId) => {
     if (COLOR_PRESETS[color]) {
       currentColor.value = color;
@@ -73,6 +92,8 @@ export const useThemeStore = defineStore('theme', () => {
   return {
     currentColor,
     currentPreset,
+    isDarkMode,
+    toggleDarkMode,
     presets: Object.values(COLOR_PRESETS),
     setColor,
     applyTheme
