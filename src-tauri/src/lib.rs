@@ -1,3 +1,7 @@
+mod db;
+mod error;
+mod modules;
+
 use tauri::Manager;
 
 #[cfg(target_os = "windows")]
@@ -12,6 +16,11 @@ pub fn run() {
         ))
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
+            let data_dir = app.path().app_data_dir()?;
+            std::fs::create_dir_all(&data_dir)?;
+            let db = db::Db::open(&data_dir.join("nexus-desk.db"), &modules::migrations())?;
+            app.manage(db);
+
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_shadow(true);
 
@@ -25,6 +34,14 @@ pub fn run() {
             }
             Ok(())
         })
+        .invoke_handler(tauri::generate_handler![
+            modules::memo::memo_get,
+            modules::memo::memo_save,
+            modules::todo::todo_list,
+            modules::todo::todo_add,
+            modules::todo::todo_set_completed,
+            modules::todo::todo_delete,
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
