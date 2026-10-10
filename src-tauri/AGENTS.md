@@ -6,7 +6,7 @@ Tauri 2 (Rust, édition 2021). Lire d'abord [../AGENTS.md](../AGENTS.md).
 
 | Fichier | Rôle |
 | --- | --- |
-| `src/main.rs` | Point d'entrée, appelle `tauri_app_lib::run()`. Ne pas retirer l'attribut `windows_subsystem` |
+| `src/main.rs` | Point d'entrée, appelle `nexus_desk_lib::run()`. Ne pas retirer l'attribut `windows_subsystem` |
 | `src/lib.rs` | `run()` : plugins `autostart` (LaunchAgent sur macOS) et `opener`, puis `setup` → ombre de fenêtre, Mica/Acrylic sous Windows |
 | `tauri.conf.json` | Fenêtre `main` 1280×800, sans décorations, transparente ; `macOSPrivateApi: true` (requis pour la transparence) ; commandes de build front |
 | `capabilities/default.json` | Permissions accordées à la fenêtre `main` |
@@ -41,4 +41,4 @@ dans `gen/schemas/desktop-schema.json` (régénéré par `cargo check`).
   le valide pas.
 - `transparent: true` + `decorations: false` : l'arrondi et la bordure sont dessinés par le
   frontend (`App.vue`), et retirés quand la fenêtre est maximisée ou en plein écran.
-- Renommer `productName` / `identifier` : voir la section « Dette connue » du guide racine.
+- Ne pas changer `identifier` (`com.alexandrebudan.nexusdesk`) : voir « Nommage » dans le guide racine.
