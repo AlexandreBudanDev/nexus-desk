@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue';
 import { X, Check } from 'lucide-vue-next';
 import { enable, isEnabled, disable } from '@tauri-apps/plugin-autostart';
 import { useThemeStore } from '../../stores/theme';
+import { useWidgetStore } from '../../stores/widgets';
 
 defineProps<{
   isOpen: boolean;
@@ -13,6 +14,7 @@ const emit = defineEmits<{
 }>();
 
 const themeStore = useThemeStore();
+const widgetStore = useWidgetStore();
 const autostartEnabled = ref(false);
 const isLoading = ref(true);
 
@@ -122,6 +124,44 @@ const toggleAutostart = async () => {
                 <span class="text-xs font-medium text-slate-600 dark:text-slate-300 ml-2">
                   {{ themeStore.currentPreset.name }}
                 </span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Section: Widgets -->
+          <div class="space-y-4">
+            <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Widgets</h3>
+
+            <div 
+              class="rounded-2xl border shadow-sm transition-colors duration-500 divide-y divide-black/5 dark:divide-white/5"
+              :style="{ 
+                backgroundColor: 'var(--card-header-bg)', 
+                borderColor: 'var(--card-border)' 
+              }"
+            >
+              <div
+                v-for="widget in widgetStore.widgets"
+                :key="widget.id"
+                class="flex items-center justify-between p-4"
+              >
+                <span class="font-medium text-slate-800 dark:text-slate-200">{{ widget.title }}</span>
+
+                <button 
+                  @click="widgetStore.setEnabled(widget.id, !widgetStore.isEnabled(widget.id))"
+                  class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 bg-slate-300 dark:bg-slate-700"
+                  :style="widgetStore.isEnabled(widget.id) ? { backgroundColor: 'var(--theme-accent)' } : {}"
+                  role="switch"
+                  :aria-checked="widgetStore.isEnabled(widget.id)"
+                  :aria-label="`Afficher ${widget.title}`"
+                >
+                  <span 
+                    aria-hidden="true" 
+                    :class="[
+                      'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out',
+                      widgetStore.isEnabled(widget.id) ? 'translate-x-5' : 'translate-x-0'
+                    ]"
+                  />
+                </button>
               </div>
             </div>
           </div>
