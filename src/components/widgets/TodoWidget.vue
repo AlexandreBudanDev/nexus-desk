@@ -1,34 +1,24 @@
 <script setup lang="ts">
-import { ref, watch, onMounted, computed } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 import WidgetCard from './WidgetCard.vue';
 import { CheckCircle2, Circle, Plus, Trash2, ListTodo } from 'lucide-vue-next';
-
-interface Todo {
-  id: string;
-  text: string;
-  completed: boolean;
-}
+import { todosApi, type Todo } from '../../api/todos';
+import type { WidgetStatus } from '../../types/widget';
 
 const todos = ref<Todo[]>([]);
 const newTaskText = ref('');
 const filter = ref<'all' | 'active' | 'completed'>('all');
-const STORAGE_KEY = 'nexus-desk-todos';
+const status = ref<WidgetStatus>('loading');
 
-onMounted(() => {
-  const saved = localStorage.getItem(STORAGE_KEY);
-  if (saved) {
-    try {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) todos.value = parsed;
-    } catch (e) {
-      console.error(e);
-    }
+onMounted(async () => {
+  try {
+    todos.value = await todosApi.list();
+    status.value = 'success';
+  } catch (e) {
+    console.warn('Todo load failed:', e);
+    status.value = 'error';
   }
 });
-
-watch(todos, (newTodos) => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(newTodos));
-}, { deep: true });
 
 const filteredTodos = computed(() => {
   if (filter.value === 'active') return todos.value.filter(t => !t.completed);
@@ -36,28 +26,40 @@ const filteredTodos = computed(() => {
   return todos.value;
 });
 
-const addTodo = () => {
-  if (newTaskText.value.trim()) {
-    todos.value.push({
-      id: crypto.randomUUID(),
-      text: newTaskText.value.trim(),
-      completed: false
-    });
+const addTodo = async () => {
+  const text = newTaskText.value.trim();
+  if (!text) return;
+  try {
+    todos.value.push(await todosApi.add(text));
     newTaskText.value = '';
+  } catch (e) {
+    console.warn('Todo add failed:', e);
   }
 };
 
-const toggleTodo = (todo: Todo) => {
-  todo.completed = !todo.completed;
+const toggleTodo = async (todo: Todo) => {
+  const completed = !todo.completed;
+  todo.completed = completed;
+  try {
+    await todosApi.setCompleted(todo.id, completed);
+  } catch (e) {
+    console.warn('Todo update failed:', e);
+    todo.completed = !completed;
+  }
 };
 
-const removeTodo = (id: string) => {
-  todos.value = todos.value.filter(t => t.id !== id);
+const removeTodo = async (id: string) => {
+  try {
+    await todosApi.remove(id);
+    todos.value = todos.value.filter(t => t.id !== id);
+  } catch (e) {
+    console.warn('Todo delete failed:', e);
+  }
 };
 </script>
 
 <template>
-  <WidgetCard title="Tâches du jour">
+  <WidgetCard title="Tâches du jour" :status="status">
     <template #header-actions>
       <ListTodo class="w-4 h-4 text-slate-500 dark:text-slate-400" />
     </template>

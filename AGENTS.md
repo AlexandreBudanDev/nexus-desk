@@ -15,11 +15,12 @@ Ce fichier est la source de vérité pour comprendre le projet sans tout relire.
 | App complète en dev (fenêtre native) | `npm run tauri:dev` (ou `make dev`) |
 | Frontend seul dans un navigateur | `npm run dev` → http://localhost:1420 (port fixe, `strictPort`) |
 | Vérification de types + build front | `npm run build` (`vue-tsc --noEmit && vite build`) |
-| Vérification Rust | `cd src-tauri && cargo check` |
+| Vérification et tests Rust | `cd src-tauri && cargo check && cargo test` |
 | Bundle de production | `npm run tauri:build` (ou `make build`) |
 
-Il n'y a **ni tests, ni linter, ni CI**. La validation minimale avant commit est
-`npm run build` + `cargo check`, puis un contrôle visuel (voir ci-dessous).
+Il n'y a **ni linter, ni CI, ni tests frontend**. Les modules Rust ont des tests unitaires
+(`cargo test`, base SQLite en mémoire). La validation minimale avant commit est `npm run build` +
+`cargo test`, puis un contrôle visuel (voir ci-dessous).
 
 ### ⚠️ Cibles Makefile destructrices
 
@@ -30,10 +31,12 @@ demande explicite de l'utilisateur. Pour ne nettoyer que le build : `make clean-
 
 ### Contrôle visuel
 
-Le frontend tourne dans un navigateur classique : les appels Tauri échouent proprement
-(`console.warn`, pas de crash), tout le reste est fonctionnel. Tester à **1280×800** (taille de la
+Le frontend tourne dans un navigateur classique : les appels fenêtre/plugins échouent proprement
+(`console.warn`, pas de crash) et les données des modules passent par un repli en mémoire
+(`src/api/*`, non persistant). Tester à **1280×800** (taille de la
 fenêtre par défaut). `.claude/launch.json` déclare le serveur `vite` pour les outils de preview.
-Ce mode ne valide **pas** : barre de titre/drag, plein écran, autostart, transparence, permissions.
+Ce mode ne valide **pas** : barre de titre/drag, plein écran, autostart, transparence, permissions,
+ni les commandes Rust et la base de données.
 Ces points demandent `npm run tauri:dev`.
 
 ## Architecture en bref
@@ -42,30 +45,38 @@ Ces points demandent `npm run tauri:dev`.
 index.html → src/main.ts → App.vue
   ├─ TitleBar      barre de titre custom (fenêtre sans décorations)
   ├─ Header        logo, date/heure, bascule clair/sombre, bouton réglages
-  ├─ grille 5×8    Memo · Calendar · Ai · Todo · Mail (chacun dans un WidgetCard)
-  └─ SettingsModal couleur d'ambiance, lancement au démarrage
-src-tauri/         coque Rust : plugins autostart + opener, effets de fenêtre. Aucune commande métier.
+  ├─ grille 5×8    widgets déclarés dans src/widgets/registry.ts
+  └─ SettingsModal couleur d'ambiance, widgets affichés, lancement au démarrage
+
+widget Vue → src/api/<module>.ts → commande Tauri → src-tauri/src/modules/<module>.rs → SQLite
 ```
 
-- **Toute la logique est côté frontend.** Le Rust ne fait qu'ouvrir la fenêtre et charger les plugins.
-- **Persistance = `localStorage` uniquement** (clés listées dans `src/AGENTS.md`). Pas de base, pas de fichier.
+- **Monolithe modulaire, local d'abord.** Pas de serveur. Chaque fonctionnalité est un module :
+  un fichier Rust (tables, migrations, commandes, tests) + un fichier `src/api/` + un widget.
+  Les modules ne dépendent pas les uns des autres.
+- **Les données métier vivent dans SQLite**, côté Rust (`nexus-desk.db` dans le dossier de données
+  de l'app). Le frontend ne lit ni n'écrit jamais la base directement : il appelle les commandes du
+  module. `localStorage` ne sert plus qu'aux préférences d'affichage propres à la machine.
+- **Prêt pour une synchronisation future** (serveur prévu plus tard, pas maintenant) : chaque
+  enregistrement a un `id` UUID, un `updated_at` et un `deleted_at` (suppression douce, la ligne
+  reste). Ne pas faire de `DELETE` ni d'identifiants auto-incrémentés dans les tables métier.
 - **Fenêtre** : `decorations: false`, `transparent: true`, coins arrondis dessinés en CSS, contrôles
-  de fenêtre réimplémentés dans `TitleBar.vue`. Toute API fenêtre appelée depuis le JS doit avoir
-  sa permission dans `src-tauri/capabilities/default.json`, sinon elle échoue silencieusement
-  (les erreurs sont attrapées et loguées en `console.warn`).
+  de fenêtre réimplémentés dans `TitleBar.vue`. Toute API fenêtre ou plugin appelée depuis le JS
+  doit avoir sa permission dans `src-tauri/capabilities/default.json`, sinon elle échoue
+  silencieusement. Les commandes de l'app elle-même n'ont pas besoin de permission.
 
 ## État réel des fonctionnalités
 
 | Élément | État |
 | --- | --- |
-| Mémos, Tâches | Fonctionnels, persistés en `localStorage` |
+| Mémos, Tâches | Fonctionnels, persistés en SQLite via leurs modules Rust |
 | Thème (clair/sombre + 5 couleurs) | Fonctionnel |
 | Autostart | Fonctionnel (plugin Tauri) |
 | Barre de titre, plein écran | Fonctionnel ; plein écran natif macOS à valider sur machine |
 | Calendrier | **Maquette** : l'URL iCal est enregistrée mais jamais récupérée, événements codés en dur |
 | Mail | **Maquette** : données fictives, aucun backend |
 | IA | **Maquette** : réponse simulée par `setTimeout`, pas de clés API ni d'appel réseau |
-| `stores/widgets.ts`, `types/widget.ts` | **Non utilisés** : registre de widgets prévu, jamais branché. La grille est codée en dur dans `App.vue` |
+| Registre de widgets | Fonctionnel : widgets déclarés dans `src/widgets/registry.ts`, masquables depuis les réglages |
 
 Zone centrale de la grille (colonnes 2–4, lignes 5–8) : vide, réservée aux prochains widgets.
 
@@ -88,8 +99,11 @@ Zone centrale de la grille (colonnes 2–4, lignes 5–8) : vide, réservée aux
   est perdu. Le Makefile reprend ces valeurs (`APP_NAME`, `PRODUCT_NAME`, `APP_ID`).
 - **`csp: null`** dans `tauri.conf.json` : aucune Content Security Policy. À définir avant d'ajouter
   des appels réseau ou de manipuler des clés API.
-- **Clés API (à venir)** : ne pas les stocker dans `localStorage` ni les exposer au WebView ; faire
-  les appels depuis Rust (commande Tauri) avec un stockage sécurisé (trousseau système).
+- **Appels réseau et clés API (à venir)** : toujours depuis Rust, dans le module concerné, jamais
+  depuis le WebView. Clés dans un stockage sécurisé (trousseau système), pas dans `localStorage`
+  ni dans SQLite en clair.
+- **Agent IA / tâches de fond (à venir)** : à écrire comme fonctions Rust indépendantes de la
+  fenêtre, pour pouvoir être exécutées plus tard par un serveur sans réécriture.
 - **Pas de taille minimale de fenêtre** : la grille 5×8 fixe se dégrade sous ~1100×700.
 - Les libellés de modèles IA (`AiWidget.vue`) sont des valeurs de maquette obsolètes.
 - **Logo** : `src/assets/nexus-logo.svg` est la source unique (interface, favicon et icônes).

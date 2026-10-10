@@ -2,16 +2,13 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useThemeStore } from './stores/theme';
+import { useWidgetStore } from './stores/widgets';
 import Header from './components/layout/Header.vue';
 import TitleBar from './components/layout/TitleBar.vue';
 import SettingsModal from './components/settings/SettingsModal.vue';
-import MemoWidget from './components/widgets/MemoWidget.vue';
-import TodoWidget from './components/widgets/TodoWidget.vue';
-import CalendarWidget from './components/widgets/CalendarWidget.vue';
-import MailWidget from './components/widgets/MailWidget.vue';
-import AiWidget from './components/widgets/AiWidget.vue';
 
 useThemeStore();
+const widgetStore = useWidgetStore();
 const isSettingsOpen = ref(false);
 const isMaximized = ref(false);
 const isFullscreen = ref(false);
@@ -133,17 +130,13 @@ const closeWindow = () => {
           <Header @open-settings="isSettingsOpen = true" />
         </div>
 
-        <!-- Colonne Gauche -->
-        <MemoWidget class="col-start-1 col-span-1 row-start-2 row-span-3" />
-        <CalendarWidget class="col-start-1 col-span-1 row-start-5 row-span-4" />
-        
-        <!-- Zone Centrale -->
-        <AiWidget class="col-start-2 col-span-3 row-start-2 row-span-3" />
-        <!-- Lignes 5 à 8 (col 2-4) vides pour l'instant -->
-        
-        <!-- Colonne Droite -->
-        <TodoWidget class="col-start-5 col-span-1 row-start-2 row-span-3" />
-        <MailWidget class="col-start-5 col-span-1 row-start-5 row-span-4" />
+        <!-- Widgets déclarés dans widgets/registry.ts, activables depuis les réglages -->
+        <component
+          :is="widget.component"
+          v-for="widget in widgetStore.enabledWidgets"
+          :key="widget.id"
+          :class="widget.gridClass"
+        />
 
       </div>
     </main>

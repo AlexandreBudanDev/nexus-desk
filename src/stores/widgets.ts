@@ -1,78 +1,37 @@
 import { defineStore } from 'pinia';
-import { ref, watch } from 'vue';
-import type { WidgetDefinition, WidgetConfig } from '../types/widget';
+import { computed, ref } from 'vue';
+import { WIDGETS } from '../widgets/registry';
+
+const LOCAL_STORAGE_KEY = 'nexus-desk-widgets-config';
+
+// Display preference, kept per machine on purpose (not part of the synced data)
+const loadDisabledIds = (): string[] => {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) ?? 'null');
+    return Array.isArray(saved?.disabled) ? saved.disabled : [];
+  } catch {
+    return [];
+  }
+};
 
 export const useWidgetStore = defineStore('widgets', () => {
-  const LOCAL_STORAGE_KEY = 'nexus-desk-widgets-config';
+  const disabledIds = ref<string[]>(loadDisabledIds());
 
-  // State
-  const availableWidgets = ref<WidgetDefinition[]>([]);
-  const widgetConfigs = ref<WidgetConfig[]>([]);
+  const isEnabled = (id: string) => !disabledIds.value.includes(id);
 
-  // Initialize from local storage if available
-  const savedData = localStorage.getItem(LOCAL_STORAGE_KEY);
-  if (savedData) {
-    try {
-      widgetConfigs.value = JSON.parse(savedData);
-    } catch (e) {
-      console.error('Failed to parse widget configurations from local storage', e);
-    }
-  }
+  const enabledWidgets = computed(() => WIDGETS.filter((widget) => isEnabled(widget.id)));
 
-  // Watch for changes and persist
-  watch(
-    widgetConfigs,
-    (newConfigs) => {
-      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(newConfigs));
-    },
-    { deep: true }
-  );
-
-  // Actions
-  const registerWidget = (widget: WidgetDefinition) => {
-    if (!availableWidgets.value.find(w => w.id === widget.id)) {
-      availableWidgets.value.push(widget);
-      
-      // If no config exists for this widget, create a default one
-      if (!widgetConfigs.value.find(c => c.id === widget.id)) {
-        widgetConfigs.value.push({
-          id: widget.id,
-          order: widgetConfigs.value.length,
-          settings: {}
-        });
-      }
-    }
-  };
-
-  const toggleWidget = (id: string, enabled: boolean) => {
-    const widget = availableWidgets.value.find(w => w.id === id);
-    if (widget) {
-      widget.enabled = enabled;
-      // also optionally save this in a config if we want enabled state to be persistent
-      // usually `WidgetDefinition.enabled` might be overridden by config in a real app, 
-      // but let's just update the config setting for persistence.
-      const config = widgetConfigs.value.find(c => c.id === id);
-      if (config) {
-        if (!config.settings) config.settings = {};
-        config.settings.enabled = enabled;
-      }
-    }
-  };
-
-  const updateWidgetOrder = (newOrder: string[]) => {
-    newOrder.forEach((id, index) => {
-      const config = widgetConfigs.value.find(c => c.id === id);
-      if (config) {
-        config.order = index;
-      }
-    });
+  const setEnabled = (id: string, enabled: boolean) => {
+    disabledIds.value = enabled
+      ? disabledIds.value.filter((disabledId) => disabledId !== id)
+      : [...disabledIds.value.filter((disabledId) => disabledId !== id), id];
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify({ disabled: disabledIds.value }));
   };
 
   return {
-    availableWidgets,
-    widgetConfigs,
-    registerWidget,
-    toggleWidget,
-    updateWidgetOrder
+    widgets: WIDGETS,
+    enabledWidgets,
+    isEnabled,
+    setEnabled,
   };
 });
