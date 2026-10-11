@@ -394,6 +394,11 @@ fn instant(stamp: Stamp, local: Tz) -> DateTime<Tz> {
     }
 }
 
+/// Start of the local day `date`, in milliseconds since the Unix epoch.
+pub fn midnight_ms(date: NaiveDate, tz: Tz) -> i64 {
+    midnight(date, tz).timestamp_millis()
+}
+
 fn midnight(date: NaiveDate, tz: Tz) -> DateTime<Tz> {
     localize(date.and_time(chrono::NaiveTime::MIN), tz)
 }

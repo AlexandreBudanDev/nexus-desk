@@ -1,18 +1,23 @@
-//! Calendar module: several iCalendar (.ics) subscriptions, and the events of a given day.
+//! Calendar module: the events of a given day, from two kinds of sources:
+//! calendars of a connected account (Google, Microsoft) and iCalendar (.ics) subscriptions.
 
 mod ics;
+mod remote;
 
 use std::time::Duration;
 
-use chrono::NaiveDate;
+use chrono::{Local, NaiveDate, Utc};
 use reqwest::Url;
 use rrule::Tz;
 use rusqlite::Connection;
 use serde::Serialize;
 use tauri::State;
 
+use crate::accounts::{self, Provider};
 use crate::db::{new_id, now_ms, Db, Migration};
 use crate::error::{AppError, AppResult};
+use crate::secrets::Secrets;
+use remote::{RemoteCalendar, RemoteEvent};
 
 pub const MIGRATIONS: &[Migration] = &[Migration {
     id: "calendar/0001_init",
@@ -33,11 +38,28 @@ pub const MIGRATIONS: &[Migration] = &[Migration {
         fetched_at INTEGER,
         last_error TEXT
     );",
+}, Migration {
+    id: "calendar/0002_accounts",
+    // source: 'ics' (subscription link in `url`) or a provider name (calendar `remote_id` of
+    // the account `account_id`, whose events are cached as JSON in `events_json`).
+    sql: "ALTER TABLE calendars ADD COLUMN source TEXT NOT NULL DEFAULT 'ics';
+    ALTER TABLE calendars ADD COLUMN account_id TEXT;
+    ALTER TABLE calendars ADD COLUMN remote_id TEXT;
+    ALTER TABLE calendars ADD COLUMN enabled INTEGER NOT NULL DEFAULT 1;
+    ALTER TABLE calendar_feeds ADD COLUMN events_json TEXT;",
 }];
 
 const MAX_NAME_LENGTH: usize = 60;
 const MAX_FEED_BYTES: usize = 10 * 1024 * 1024;
 const FETCH_TIMEOUT: Duration = Duration::from_secs(20);
+const SOURCE_ICS: &str = "ics";
+// Account calendars are cached from yesterday to two weeks ahead
+const WINDOW_DAYS_BEFORE: i64 = 1;
+const WINDOW_DAYS_AFTER: i64 = 14;
+const DEFAULT_COLORS: [&str; 6] = ["#6366F1", "#22D3EE", "#10B981", "#F59E0B", "#F43F5E", "#A855F7"];
+// Rows of an account that is still connected, or that belong to no account
+const LIVE_ACCOUNT: &str =
+    "(c.account_id IS NULL OR c.account_id IN (SELECT id FROM accounts WHERE deleted_at IS NULL))";
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -45,6 +67,10 @@ pub struct CalendarInfo {
     pub id: String,
     pub name: String,
     pub color: String,
+    /// `ics` or the provider of the account this calendar comes from
+    pub source: String,
+    pub account_id: Option<String>,
+    pub enabled: bool,
     // Only the host is exposed: subscription links usually embed a private token
     pub host: String,
     pub fetched_at: Option<i64>,
@@ -112,13 +138,13 @@ fn host_of(url: &str) -> String {
 }
 
 fn list(conn: &Connection) -> AppResult<Vec<CalendarInfo>> {
-    let mut stmt = conn.prepare(
-        "SELECT c.id, c.name, c.color, c.url, f.fetched_at, f.last_error
+    let mut stmt = conn.prepare(&format!(
+        "SELECT c.id, c.name, c.color, c.url, f.fetched_at, f.last_error, c.source, c.account_id, c.enabled
          FROM calendars c
          LEFT JOIN calendar_feeds f ON f.calendar_id = c.id
-         WHERE c.deleted_at IS NULL
-         ORDER BY c.created_at, c.rowid",
-    )?;
+         WHERE c.deleted_at IS NULL AND {LIVE_ACCOUNT}
+         ORDER BY c.created_at, c.rowid"
+    ))?;
     let calendars = stmt
         .query_map([], |row| {
             let url: String = row.get(3)?;
@@ -126,6 +152,9 @@ fn list(conn: &Connection) -> AppResult<Vec<CalendarInfo>> {
                 id: row.get(0)?,
                 name: row.get(1)?,
                 color: row.get(2)?,
+                source: row.get(6)?,
+                account_id: row.get(7)?,
+                enabled: row.get(8)?,
                 host: host_of(&url),
                 fetched_at: row.get(4)?,
                 last_error: row.get(5)?,
@@ -170,8 +199,22 @@ fn remove(conn: &Connection, id: &str) -> AppResult<()> {
     Ok(())
 }
 
+fn set_enabled(conn: &Connection, id: &str, enabled: bool) -> AppResult<()> {
+    let changed = conn.execute(
+        "UPDATE calendars SET enabled = ?2, updated_at = ?3 WHERE id = ?1 AND deleted_at IS NULL",
+        (id, enabled, now_ms()),
+    )?;
+    if changed == 0 {
+        return Err(AppError::NotFound);
+    }
+    Ok(())
+}
+
+/// Subscription links to download: `(calendar id, url)`.
 fn sources(conn: &Connection) -> AppResult<Vec<(String, String)>> {
-    let mut stmt = conn.prepare("SELECT id, url FROM calendars WHERE deleted_at IS NULL")?;
+    let mut stmt = conn.prepare(
+        "SELECT id, url FROM calendars WHERE deleted_at IS NULL AND enabled = 1 AND source = 'ics'",
+    )?;
     let sources = stmt
         .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))?
         .collect::<Result<_, _>>()?;
@@ -197,36 +240,136 @@ fn store_feed(conn: &Connection, calendar_id: &str, result: Result<&str, &str>) 
     Ok(())
 }
 
-fn events_for_day(conn: &Connection, day: NaiveDate, local: Tz) -> AppResult<Vec<CalendarEvent>> {
+fn store_events(conn: &Connection, calendar_id: &str, events: &[RemoteEvent]) -> AppResult<()> {
+    let json = serde_json::to_string(events).map_err(|error| AppError::Fetch(error.to_string()))?;
+    conn.execute(
+        "INSERT INTO calendar_feeds (calendar_id, events_json, fetched_at, last_error) VALUES (?1, ?2, ?3, NULL)
+         ON CONFLICT(calendar_id) DO UPDATE SET
+            events_json = excluded.events_json, fetched_at = excluded.fetched_at, last_error = NULL",
+        (calendar_id, json, now_ms()),
+    )?;
+    Ok(())
+}
+
+/// Aligns the local calendars of an account with the list returned by the provider.
+fn reconcile(conn: &Connection, account_id: &str, provider: Provider, remote: &[RemoteCalendar]) -> AppResult<()> {
     let mut stmt = conn.prepare(
-        "SELECT c.id, c.name, c.color, f.ics
+        "SELECT id, remote_id, name FROM calendars WHERE account_id = ?1 AND deleted_at IS NULL",
+    )?;
+    let local: Vec<(String, String, String)> = stmt
+        .query_map([account_id], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))?
+        .collect::<Result<_, _>>()?;
+    let now = now_ms();
+
+    for (index, calendar) in remote.iter().enumerate() {
+        match local.iter().find(|(_, remote_id, _)| *remote_id == calendar.remote_id) {
+            Some((id, _, name)) if *name != calendar.name => {
+                conn.execute(
+                    "UPDATE calendars SET name = ?2, updated_at = ?3 WHERE id = ?1",
+                    (id, &calendar.name, now),
+                )?;
+            }
+            Some(_) => {}
+            None => {
+                let color = calendar
+                    .color
+                    .as_deref()
+                    .and_then(|color| validate_color(color).ok())
+                    .unwrap_or(DEFAULT_COLORS[index % DEFAULT_COLORS.len()]);
+                conn.execute(
+                    "INSERT INTO calendars (id, name, url, color, source, account_id, remote_id, enabled, created_at, updated_at)
+                     VALUES (?1, ?2, '', ?3, ?4, ?5, ?6, ?7, ?8, ?8)",
+                    (new_id(), &calendar.name, color, provider.as_str(), account_id, &calendar.remote_id, calendar.selected, now),
+                )?;
+            }
+        }
+    }
+
+    // Calendars that no longer exist on the provider side
+    for (id, remote_id, _) in &local {
+        if !remote.iter().any(|calendar| calendar.remote_id == *remote_id) {
+            remove(conn, id)?;
+        }
+    }
+    Ok(())
+}
+
+/// Calendars of a disconnected account are removed with it.
+fn remove_orphans(conn: &Connection) -> AppResult<()> {
+    let mut stmt = conn.prepare(
+        "SELECT id FROM calendars
+         WHERE deleted_at IS NULL AND account_id IS NOT NULL
+           AND account_id NOT IN (SELECT id FROM accounts WHERE deleted_at IS NULL)",
+    )?;
+    let orphans: Vec<String> = stmt.query_map([], |row| row.get(0))?.collect::<Result<_, _>>()?;
+    for id in orphans {
+        remove(conn, &id)?;
+    }
+    Ok(())
+}
+
+fn events_for_day(conn: &Connection, day: NaiveDate, local: Tz) -> AppResult<Vec<CalendarEvent>> {
+    let mut stmt = conn.prepare(&format!(
+        "SELECT c.id, c.name, c.color, c.source, f.ics, f.events_json
          FROM calendars c
          JOIN calendar_feeds f ON f.calendar_id = c.id
-         WHERE c.deleted_at IS NULL AND f.ics IS NOT NULL",
-    )?;
-    let feeds: Vec<(String, String, String, String)> = stmt
-        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)))?
+         WHERE c.deleted_at IS NULL AND c.enabled = 1 AND {LIVE_ACCOUNT}"
+    ))?;
+    type Row = (String, String, String, String, Option<String>, Option<String>);
+    let feeds: Vec<Row> = stmt
+        .query_map([], |row| {
+            Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?, row.get(5)?))
+        })?
         .collect::<Result<_, _>>()?;
 
-    let mut events: Vec<CalendarEvent> = feeds
-        .iter()
-        .flat_map(|(calendar_id, calendar_name, color, feed)| {
-            ics::occurrences_on(feed, day, local)
+    let day_start = ics::midnight_ms(day, local);
+    let day_end = ics::midnight_ms(day + chrono::Duration::days(1), local);
+
+    let mut events = Vec::new();
+    for (calendar_id, calendar_name, color, source, feed, events_json) in &feeds {
+        let occurrences: Vec<RemoteEvent> = if source == SOURCE_ICS {
+            ics::occurrences_on(feed.as_deref().unwrap_or_default(), day, local)
                 .into_iter()
-                .map(move |occurrence| CalendarEvent {
-                    id: format!("{calendar_id}:{}:{}", occurrence.uid, occurrence.start_ms),
-                    calendar_id: calendar_id.clone(),
-                    calendar_name: calendar_name.clone(),
-                    color: color.clone(),
+                .map(|occurrence| RemoteEvent {
+                    uid: occurrence.uid,
                     title: occurrence.title,
-                    start: occurrence.start_ms,
-                    end: occurrence.end_ms,
+                    start_ms: occurrence.start_ms,
+                    end_ms: occurrence.end_ms,
                     all_day: occurrence.all_day,
                     location: occurrence.location,
                     category: occurrence.category,
                 })
-        })
-        .collect();
+                .collect()
+        } else {
+            let cached: Vec<RemoteEvent> = events_json
+                .as_deref()
+                .and_then(|json| serde_json::from_str(json).ok())
+                .unwrap_or_default();
+            cached
+                .into_iter()
+                .filter(|event| {
+                    let overlaps = event.start_ms < day_end && event.end_ms > day_start;
+                    let instantaneous = event.start_ms == event.end_ms
+                        && event.start_ms >= day_start
+                        && event.start_ms < day_end;
+                    overlaps || instantaneous
+                })
+                .collect()
+        };
+
+        events.extend(occurrences.into_iter().map(|event| CalendarEvent {
+            id: format!("{calendar_id}:{}:{}", event.uid, event.start_ms),
+            calendar_id: calendar_id.clone(),
+            calendar_name: calendar_name.clone(),
+            color: color.clone(),
+            title: event.title,
+            start: event.start_ms,
+            end: event.end_ms,
+            all_day: event.all_day,
+            location: event.location,
+            category: event.category,
+        }));
+    }
 
     events.sort_by(|a, b| {
         b.all_day
@@ -290,7 +433,49 @@ async fn add(db: &Db, name: &str, url: &str, color: &str) -> AppResult<CalendarI
         .ok_or(AppError::NotFound)
 }
 
-async fn refresh_all(db: &Db) -> AppResult<Vec<CalendarInfo>> {
+/// Downloads the calendar list and the events of one connected account.
+async fn sync_account(db: &Db, secrets: &Secrets, account_id: &str, provider: Provider) -> Result<(), String> {
+    let token = accounts::access_token(db, secrets, account_id)
+        .await
+        .map_err(|error| error.to_string())?;
+
+    let remote = remote::list_calendars(provider, &token).await?;
+    reconcile(&db.conn(), account_id, provider, &remote).map_err(|error| error.to_string())?;
+
+    let today = Local::now().date_naive();
+    let window = |days: i64| {
+        let ms = ics::midnight_ms(today + chrono::Duration::days(days), Tz::LOCAL);
+        chrono::DateTime::<Utc>::from_timestamp_millis(ms).unwrap_or_default()
+    };
+    let (from, to) = (window(-WINDOW_DAYS_BEFORE), window(WINDOW_DAYS_AFTER + 1));
+
+    // Bound first: a guard created in the `for` header would stay locked for the whole loop
+    let calendars = account_calendars(&db.conn(), account_id, true).map_err(|error| error.to_string())?;
+    for (calendar_id, remote_id) in calendars {
+        match remote::list_events(provider, &token, &remote_id, from, to, Tz::LOCAL).await {
+            Ok(events) => store_events(&db.conn(), &calendar_id, &events),
+            Err(message) => store_feed(&db.conn(), &calendar_id, Err(&message)),
+        }
+        .map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}
+
+/// `(calendar id, remote id)` of the calendars of an account.
+fn account_calendars(conn: &Connection, account_id: &str, enabled_only: bool) -> AppResult<Vec<(String, String)>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, remote_id FROM calendars
+         WHERE account_id = ?1 AND deleted_at IS NULL AND (enabled = 1 OR ?2 = 0)",
+    )?;
+    let calendars = stmt
+        .query_map((account_id, enabled_only), |row| Ok((row.get(0)?, row.get(1)?)))?
+        .collect::<Result<_, _>>()?;
+    Ok(calendars)
+}
+
+async fn refresh_all(db: &Db, secrets: &Secrets) -> AppResult<Vec<CalendarInfo>> {
+    remove_orphans(&db.conn())?;
+
     let targets = sources(&db.conn())?;
     for (id, url) in targets {
         let result = match Url::parse(&url) {
@@ -299,6 +484,18 @@ async fn refresh_all(db: &Db) -> AppResult<Vec<CalendarInfo>> {
         };
         store_feed(&db.conn(), &id, result.as_deref().map_err(String::as_str))?;
     }
+
+    let connected = accounts::active(&db.conn())?;
+    for (account_id, provider) in connected {
+        if let Err(message) = sync_account(db, secrets, &account_id, provider).await {
+            // The whole account failed (expired access, network): flag each of its calendars
+            let calendars = account_calendars(&db.conn(), &account_id, false)?;
+            for (calendar_id, _) in calendars {
+                store_feed(&db.conn(), &calendar_id, Err(&message))?;
+            }
+        }
+    }
+
     list(&db.conn())
 }
 
@@ -327,9 +524,14 @@ pub fn calendar_remove(db: State<'_, Db>, id: String) -> AppResult<()> {
     remove(&db.conn(), &id)
 }
 
+#[tauri::command(async)]
+pub fn calendar_set_enabled(db: State<'_, Db>, id: String, enabled: bool) -> AppResult<()> {
+    set_enabled(&db.conn(), &id, enabled)
+}
+
 #[tauri::command]
-pub async fn calendar_refresh(db: State<'_, Db>) -> AppResult<Vec<CalendarInfo>> {
-    refresh_all(&db).await
+pub async fn calendar_refresh(db: State<'_, Db>, secrets: State<'_, Secrets>) -> AppResult<Vec<CalendarInfo>> {
+    refresh_all(&db, &secrets).await
 }
 
 /// `date` is the local day to display, as `YYYY-MM-DD`.
@@ -371,7 +573,7 @@ mod tests {
     }
 
     fn db() -> Db {
-        Db::in_memory(&[MIGRATIONS]).unwrap()
+        Db::in_memory(&[accounts::MIGRATIONS, MIGRATIONS]).unwrap()
     }
 
     fn day() -> NaiveDate {
@@ -443,7 +645,7 @@ mod tests {
         let secret = format!("{base}/secret-token.ics");
         tauri::async_runtime::block_on(add(&db, "Perso", &secret, "#10B981")).unwrap();
 
-        let calendars = tauri::async_runtime::block_on(refresh_all(&db)).unwrap();
+        let calendars = tauri::async_runtime::block_on(refresh_all(&db, &Secrets::in_memory())).unwrap();
         let error = calendars[0].last_error.clone().unwrap();
         assert!(!error.contains("secret-token"), "the link must not leak: {error}");
         assert!(calendars[0].fetched_at.is_some());
@@ -477,5 +679,94 @@ mod tests {
             )
             .unwrap();
         assert_eq!(rows, (1, 0));
+    }
+
+    fn remote_calendar(remote_id: &str, name: &str, color: Option<&str>, selected: bool) -> RemoteCalendar {
+        RemoteCalendar {
+            remote_id: remote_id.into(),
+            name: name.into(),
+            color: color.map(str::to_string),
+            selected,
+        }
+    }
+
+    fn account(conn: &Connection, id: &str) {
+        conn.execute(
+            "INSERT INTO accounts (id, provider, email, created_at, updated_at) VALUES (?1, 'google', ?1, 1, 1)",
+            [id],
+        )
+        .unwrap();
+    }
+
+    #[test]
+    fn account_calendars_follow_the_provider_list() {
+        let db = db();
+        let conn = db.conn();
+        account(&conn, "acc");
+
+        reconcile(&conn, "acc", Provider::Google, &[
+            remote_calendar("main", "Alex", Some("#9FE1E7"), true),
+            remote_calendar("hidden", "Fêtes", Some("not-a-color"), false),
+        ])
+        .unwrap();
+        let calendars = list(&conn).unwrap();
+        assert_eq!(calendars.len(), 2);
+        assert_eq!((calendars[0].source.as_str(), calendars[0].enabled), ("google", true));
+        assert_eq!(calendars[0].color, "#9FE1E7");
+        // Unusable provider color falls back to the palette; hidden calendars start disabled
+        assert_eq!((calendars[1].color.as_str(), calendars[1].enabled), (DEFAULT_COLORS[1], false));
+
+        // The user's choice survives a new sync, renames are applied, removed calendars go away
+        set_enabled(&conn, &calendars[1].id, true).unwrap();
+        reconcile(&conn, "acc", Provider::Google, &[remote_calendar("hidden", "Jours fériés", None, false)]).unwrap();
+        let calendars = list(&conn).unwrap();
+        assert_eq!(calendars.len(), 1);
+        assert_eq!((calendars[0].name.as_str(), calendars[0].enabled), ("Jours fériés", true));
+    }
+
+    #[test]
+    fn account_events_are_read_from_the_cache_for_the_requested_day() {
+        let db = db();
+        let conn = db.conn();
+        account(&conn, "acc");
+        reconcile(&conn, "acc", Provider::Microsoft, &[remote_calendar("r1", "Cours", None, true)]).unwrap();
+        let calendar_id = list(&conn).unwrap()[0].id.clone();
+
+        let at = |d: u32, h: u32| chrono::TimeZone::with_ymd_and_hms(&Utc, 2026, 10, d, h, 0, 0).unwrap().timestamp_millis();
+        let event = |uid: &str, start: i64, end: i64, all_day: bool| RemoteEvent {
+            uid: uid.into(),
+            title: uid.into(),
+            start_ms: start,
+            end_ms: end,
+            all_day,
+            location: None,
+            category: Some("Cours".into()),
+        };
+        store_events(&conn, &calendar_id, &[
+            event("yesterday", at(11, 9), at(11, 10), false),
+            event("today", at(12, 9), at(12, 10), false),
+            event("all-day", at(12, 0), at(13, 0), true),
+            event("tomorrow", at(13, 9), at(13, 10), false),
+        ])
+        .unwrap();
+
+        let titles = |conn: &Connection| -> Vec<String> {
+            events_for_day(conn, day(), Tz::UTC).unwrap().into_iter().map(|e| e.title).collect()
+        };
+        assert_eq!(titles(&conn), vec!["all-day", "today"]);
+
+        set_enabled(&conn, &calendar_id, false).unwrap();
+        assert!(titles(&conn).is_empty());
+        set_enabled(&conn, &calendar_id, true).unwrap();
+
+        // Disconnecting the account hides its calendars at once, then the next refresh removes them
+        conn.execute("UPDATE accounts SET deleted_at = 1 WHERE id = 'acc'", []).unwrap();
+        assert!(titles(&conn).is_empty());
+        assert!(list(&conn).unwrap().is_empty());
+        remove_orphans(&conn).unwrap();
+        let remaining: i64 = conn
+            .query_row("SELECT COUNT(*) FROM calendars WHERE deleted_at IS NULL", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(remaining, 0);
     }
 }

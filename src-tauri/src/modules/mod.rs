@@ -8,5 +8,10 @@ pub mod memo;
 pub mod todo;
 
 pub fn migrations() -> Vec<&'static [Migration]> {
-    vec![memo::MIGRATIONS, todo::MIGRATIONS, calendar::MIGRATIONS]
+    vec![
+        crate::accounts::MIGRATIONS,
+        memo::MIGRATIONS,
+        todo::MIGRATIONS,
+        calendar::MIGRATIONS,
+    ]
 }
