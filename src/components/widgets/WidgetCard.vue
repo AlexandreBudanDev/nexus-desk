@@ -27,7 +27,7 @@ defineProps<{
     </div>
     
     <!-- Content -->
-    <div class="p-6 flex-grow flex flex-col relative">
+    <div class="p-6 flex-grow min-h-0 flex flex-col relative">
       <!-- Loading State -->
       <div v-if="status === 'loading'" class="absolute inset-0 flex items-center justify-center bg-white/50 dark:bg-black/20 z-10 backdrop-blur-sm">
         <div class="w-8 h-8 border-2 border-slate-200 dark:border-white/20 border-t-slate-800 dark:border-t-white/80 rounded-full animate-spin"></div>
