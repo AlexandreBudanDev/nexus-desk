@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, onUnmounted } from 'vue';
-import { X, Link as LinkIcon, Trash2, Pencil, Check, TriangleAlert, LoaderCircle } from 'lucide-vue-next';
+import { X, Link as LinkIcon, Trash2, Pencil, Check, TriangleAlert, LoaderCircle, ChevronDown } from 'lucide-vue-next';
 import { calendarApi, type CalendarInfo } from '../../api/calendar';
 import { accountsApi, type AccountInfo, type ProviderId, type ProviderInfo } from '../../api/accounts';
 
@@ -41,7 +41,30 @@ const editColor = ref(COLORS[0]);
 const confirmingRemovalId = ref<string | null>(null);
 const listError = ref('');
 
-const icsCalendars = computed(() => props.calendars.filter((calendar) => calendar.source === 'ics'));
+// Links are grouped by where they come from: one collapsible line per origin
+const originOf = (host: string): string => {
+  if (host.endsWith('icloud.com')) return 'iCloud';
+  if (host.endsWith('google.com')) return 'Google Agenda';
+  if (/(office365\.com|office\.com|outlook\.com|live\.com)$/.test(host)) return 'Outlook';
+  return host || 'Autre';
+};
+
+const icsGroups = computed(() => {
+  const groups = new Map<string, CalendarInfo[]>();
+  for (const calendar of props.calendars) {
+    if (calendar.source !== 'ics') continue;
+    const origin = originOf(calendar.host);
+    groups.set(origin, [...(groups.get(origin) ?? []), calendar]);
+  }
+  return [...groups].map(([origin, calendars]) => ({ origin, calendars }));
+});
+
+const expandedOrigins = ref<string[]>([]);
+const toggleOrigin = (origin: string) => {
+  expandedOrigins.value = expandedOrigins.value.includes(origin)
+    ? expandedOrigins.value.filter((expanded) => expanded !== origin)
+    : [...expandedOrigins.value, origin];
+};
 const calendarsOf = (accountId: string) => props.calendars.filter((calendar) => calendar.accountId === accountId);
 const currentProvider = computed(() => providers.value.find((provider) => provider.id === panel.value));
 const providerName = (id: ProviderId) => providers.value.find((provider) => provider.id === id)?.name ?? id;
@@ -171,7 +194,10 @@ const submit = async () => {
   formError.value = '';
   isSubmitting.value = true;
   try {
-    await calendarApi.add({ name: name.value, url: url.value, color: color.value });
+    const added = await calendarApi.add({ name: name.value, url: url.value, color: color.value });
+    // Show where the new calendar landed
+    const origin = originOf(added.host);
+    if (!expandedOrigins.value.includes(origin)) toggleOrigin(origin);
     name.value = '';
     url.value = '';
     emit('changed');
@@ -331,14 +357,40 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeyDown));
         </section>
 
         <!-- iCal subscriptions -->
-        <section v-if="icsCalendars.length > 0" class="space-y-3 mb-8">
+        <section v-if="icsGroups.length > 0" class="space-y-3 mb-8">
           <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Abonnements iCal</h3>
 
-          <ul
-            class="rounded-2xl border divide-y divide-black/5 dark:divide-white/5"
+          <div
+            v-for="group in icsGroups"
+            :key="group.origin"
+            class="rounded-2xl border overflow-hidden"
             :style="{ backgroundColor: 'var(--card-header-bg)', borderColor: 'var(--card-border)' }"
           >
-            <li v-for="calendar in icsCalendars" :key="calendar.id" class="p-4">
+            <button
+              type="button"
+              @click="toggleOrigin(group.origin)"
+              :aria-expanded="expandedOrigins.includes(group.origin)"
+              class="w-full flex items-center gap-3 p-4 text-left hover:bg-black/5 dark:hover:bg-white/5 transition-colors"
+            >
+              <LinkIcon class="w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0" />
+              <div class="min-w-0 flex-grow">
+                <div class="text-sm font-semibold truncate">{{ group.origin }}</div>
+                <div class="text-xs text-slate-500 dark:text-slate-400">
+                  {{ group.calendars.length === 1 ? '1 calendrier' : `${group.calendars.length} calendriers` }}
+                </div>
+              </div>
+              <TriangleAlert v-if="group.calendars.some((calendar) => calendar.lastError)" class="w-4 h-4 text-amber-500 shrink-0" />
+              <span class="flex items-center gap-1 shrink-0" aria-hidden="true">
+                <span v-for="calendar in group.calendars" :key="calendar.id" class="w-2.5 h-2.5 rounded-full" :style="{ backgroundColor: calendar.color }"></span>
+              </span>
+              <ChevronDown :class="['w-4 h-4 text-slate-500 dark:text-slate-400 shrink-0 transition-transform', expandedOrigins.includes(group.origin) ? 'rotate-180' : '']" />
+            </button>
+
+          <ul
+            v-if="expandedOrigins.includes(group.origin)"
+            class="border-t border-black/5 dark:border-white/5 divide-y divide-black/5 dark:divide-white/5"
+          >
+            <li v-for="calendar in group.calendars" :key="calendar.id" class="p-4">
               <!-- Edit mode -->
               <form v-if="editingId === calendar.id" @submit.prevent="saveEdit" class="space-y-3">
                 <input
@@ -404,6 +456,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeyDown));
               </div>
             </li>
           </ul>
+          </div>
 
         </section>
 
