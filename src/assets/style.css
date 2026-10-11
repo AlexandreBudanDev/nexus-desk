@@ -211,3 +211,23 @@ body {
   border-color: var(--theme-accent);
   box-shadow: 0 0 0 1px var(--theme-accent), 0 4px 14px 0 var(--btn-shadow);
 }
+
+/* Widget layout editor (components/layout/WidgetGrid.vue) */
+.layout-handle {
+  border-color: var(--card-border);
+}
+
+.layout-swap-target {
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 0 2px var(--btn-shadow);
+}
+
+.layout-preview {
+  border-color: var(--theme-accent);
+  background-color: var(--theme-glow);
+}
+
+.layout-preview-invalid {
+  border-color: #ef4444;
+  background-color: rgba(239, 68, 68, 0.15);
+}

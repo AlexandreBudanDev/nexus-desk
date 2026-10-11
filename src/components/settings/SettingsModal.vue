@@ -15,6 +15,13 @@ const emit = defineEmits<{
 
 const themeStore = useThemeStore();
 const widgetStore = useWidgetStore();
+// Widget that could not be shown again because the grid has no room left for it
+const noRoomFor = ref<string | null>(null);
+
+const toggleWidget = (id: string) => {
+  const shown = widgetStore.setEnabled(id, !widgetStore.isEnabled(id));
+  noRoomFor.value = shown ? null : id;
+};
 const autostartEnabled = ref(false);
 const isLoading = ref(true);
 
@@ -144,10 +151,15 @@ const toggleAutostart = async () => {
                 :key="widget.id"
                 class="flex items-center justify-between p-4"
               >
-                <span class="font-medium text-slate-800 dark:text-slate-200">{{ widget.title }}</span>
+                <div class="flex flex-col">
+                  <span class="font-medium text-slate-800 dark:text-slate-200">{{ widget.title }}</span>
+                  <span v-if="noRoomFor === widget.id" class="text-xs text-amber-600 dark:text-amber-400" role="alert">
+                    Plus de place dans la grille : réduisez ou masquez un autre widget.
+                  </span>
+                </div>
 
                 <button 
-                  @click="widgetStore.setEnabled(widget.id, !widgetStore.isEnabled(widget.id))"
+                  @click="toggleWidget(widget.id)"
                   class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-offset-2 bg-slate-300 dark:bg-slate-700"
                   :style="widgetStore.isEnabled(widget.id) ? { backgroundColor: 'var(--theme-accent)' } : {}"
                   role="switch"

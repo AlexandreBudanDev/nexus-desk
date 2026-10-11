@@ -2,13 +2,12 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { useThemeStore } from './stores/theme';
-import { useWidgetStore } from './stores/widgets';
 import Header from './components/layout/Header.vue';
 import TitleBar from './components/layout/TitleBar.vue';
+import WidgetGrid from './components/layout/WidgetGrid.vue';
 import SettingsModal from './components/settings/SettingsModal.vue';
 
 useThemeStore();
-const widgetStore = useWidgetStore();
 const isSettingsOpen = ref(false);
 const isMaximized = ref(false);
 const isFullscreen = ref(false);
@@ -123,22 +122,11 @@ const closeWindow = () => {
 
     <!-- Main Widget Grid -->
     <main :class="['flex-1 w-full min-h-0 transition-all duration-300', isSettingsOpen ? 'blur-sm scale-[0.995]' : '']">
-      <div class="grid grid-cols-5 grid-rows-8 gap-4 h-full w-full px-4 pb-4 pt-1">
-
-        <!-- Header Bar -->
-        <div class="col-span-5 row-span-1 flex items-start justify-center">
+      <WidgetGrid>
+        <template #header>
           <Header @open-settings="isSettingsOpen = true" />
-        </div>
-
-        <!-- Widgets déclarés dans widgets/registry.ts, activables depuis les réglages -->
-        <component
-          :is="widget.component"
-          v-for="widget in widgetStore.enabledWidgets"
-          :key="widget.id"
-          :class="widget.gridClass"
-        />
-
-      </div>
+        </template>
+      </WidgetGrid>
     </main>
 
     <SettingsModal :is-open="isSettingsOpen" @close="isSettingsOpen = false" />

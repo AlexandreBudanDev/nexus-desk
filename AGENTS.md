@@ -16,11 +16,13 @@ Ce fichier est la source de vérité pour comprendre le projet sans tout relire.
 | Frontend seul dans un navigateur | `npm run dev` → http://localhost:1420 (port fixe, `strictPort`) |
 | Vérification de types + build front | `npm run build` (`vue-tsc --noEmit && vite build`) |
 | Vérification et tests Rust | `cd src-tauri && cargo check && cargo test` |
+| Tests frontend (logique pure) | `npm test` (Vitest) |
 | Bundle de production | `npm run tauri:build` (ou `make build`) |
 
-Il n'y a **ni linter, ni CI, ni tests frontend**. Les modules Rust ont des tests unitaires
-(`cargo test`, base SQLite en mémoire). La validation minimale avant commit est `npm run build` +
-`cargo test`, puis un contrôle visuel (voir ci-dessous).
+Il n'y a **ni linter, ni CI**. Les modules Rust ont des tests unitaires (`cargo test`, base SQLite
+en mémoire) ; côté frontend seule la logique pure est testée (`npm test`), pas les composants.
+La validation minimale avant commit est `npm run build` + `npm test` + `cargo test`, puis un
+contrôle visuel (voir ci-dessous).
 
 ### ⚠️ Cibles Makefile destructrices
 
@@ -45,7 +47,7 @@ Ces points demandent `npm run tauri:dev`.
 index.html → src/main.ts → App.vue
   ├─ TitleBar      barre de titre custom (fenêtre sans décorations)
   ├─ Header        logo, date/heure, bascule clair/sombre, bouton réglages
-  ├─ grille 5×8    widgets déclarés dans src/widgets/registry.ts
+  ├─ WidgetGrid    grille 5×8 : en-tête + widgets de src/widgets/registry.ts, réorganisables
   └─ SettingsModal couleur d'ambiance, widgets affichés, lancement au démarrage
 
 widget Vue → src/api/<module>.ts → commande Tauri → src-tauri/src/modules/<module>.rs → SQLite
@@ -83,8 +85,9 @@ widget Vue → src/api/<module>.ts → commande Tauri → src-tauri/src/modules/
 | Mail | **Maquette** : données fictives, aucun backend |
 | IA | **Maquette** : réponse simulée par `setTimeout`, pas de clés API ni d'appel réseau |
 | Registre de widgets | Fonctionnel : widgets déclarés dans `src/widgets/registry.ts`, masquables depuis les réglages |
+| Disposition des widgets | Fonctionnel : mode « Organiser » (bouton de l'en-tête) pour déplacer, échanger et redimensionner, avec taille min/max par widget |
 
-Zone centrale de la grille (colonnes 2–4, lignes 5–8) : vide, réservée aux prochains widgets.
+Par défaut, la zone centrale basse de la grille est libre pour les prochains widgets.
 
 ## Conventions
 

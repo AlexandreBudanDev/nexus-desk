@@ -23,6 +23,7 @@ npm run tauri:dev
 | `npm run tauri:dev` | Application native en mode développement |
 | `npm run dev` | Frontend seul sur http://localhost:1420 |
 | `npm run build` | Vérification de types et build du frontend |
+| `npm test` | Tests de la logique frontend |
 | `cd src-tauri && cargo test` | Tests des modules Rust |
 | `npm run tauri:build` | Bundle de production |
 
