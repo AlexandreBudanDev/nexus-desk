@@ -56,10 +56,11 @@ const previewApi: AccountsApi = {
   connect: (provider) =>
     new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
-        const email = provider === 'google' ? 'exemple@gmail.com' : 'exemple@ynov.com';
-        const account =
-          previewAccounts.find((a) => a.provider === provider) ??
-          previewAccounts[previewAccounts.push({ id: crypto.randomUUID(), provider, email, needsReconnect: false }) - 1];
+        // Each sign-in adds another example account, as picking a different address would
+        const rank = previewAccounts.filter((a) => a.provider === provider).length + 1;
+        const email = `exemple${rank > 1 ? rank : ''}@${provider === 'google' ? 'gmail.com' : 'ynov.com'}`;
+        const account: AccountInfo = { id: crypto.randomUUID(), provider, email, needsReconnect: false };
+        previewAccounts.push(account);
         resolve({ ...account });
       }, 1200);
       cancelPreviewConnect = () => {

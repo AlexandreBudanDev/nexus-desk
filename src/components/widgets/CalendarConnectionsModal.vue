@@ -96,10 +96,10 @@ const connect = async (provider: ProviderId) => {
     await syncCalendars();
     panel.value = null;
   } catch (e) {
-    // Cancelling is a choice, not an error to report
+    // Cancelling is a choice, not an error to report. The panel stays open either way, so the
+    // credentials can be corrected when the provider's page rejected them.
     providerError.value = String(e).includes('cancelled') ? '' : describeError(e);
     providerStep.value = 'setup';
-    if (!providerError.value && currentProvider.value?.configured) panel.value = null;
   }
 };
 
@@ -133,7 +133,11 @@ const saveProviderAndConnect = async () => {
 
 const editProviderSetup = () => {
   const provider = currentProvider.value;
-  if (provider) provider.configured = false;
+  if (!provider) return;
+  clientId.value = '';
+  clientSecret.value = '';
+  providerError.value = '';
+  provider.configured = false;
 };
 
 const cancelConnect = () => accountsApi.cancelConnect().catch((e) => console.warn('Cancel failed:', e));
@@ -407,7 +411,10 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeyDown));
 
         <!-- New connection -->
         <section class="space-y-3">
-          <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ajouter un calendrier</h3>
+          <h3 class="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Ajouter un compte</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400 -mt-1">
+            Vous pouvez connecter plusieurs comptes du même fournisseur.
+          </p>
 
           <div class="grid grid-cols-3 gap-2">
             <button
@@ -444,6 +451,9 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeyDown));
               <LoaderCircle class="w-5 h-5 shrink-0 animate-spin theme-accent-text" />
               <span v-if="providerStep === 'waiting'" class="flex-grow">
                 Terminez la connexion {{ currentProvider.name }} dans votre navigateur, puis revenez ici.
+                <span class="block text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  Si la page affiche une erreur, annulez puis modifiez les identifiants.
+                </span>
               </span>
               <span v-else class="flex-grow">Récupération de vos agendas…</span>
               <button
@@ -493,7 +503,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeyDown));
 
             <div v-else class="flex items-center justify-between gap-3">
               <button type="button" @click="connect(currentProvider.id)" class="btn-theme-primary rounded-lg px-4 py-2 text-sm font-medium active:scale-[0.98]">
-                Se connecter avec {{ currentProvider.name }}
+                {{ accounts.some((account) => account.provider === currentProvider?.id) ? `Ajouter un autre compte ${currentProvider.name}` : `Se connecter avec ${currentProvider.name}` }}
               </button>
               <button type="button" @click="editProviderSetup" class="text-xs text-slate-500 dark:text-slate-400 hover:underline">
                 Modifier les identifiants

@@ -78,8 +78,9 @@ impl Provider {
                 token_url: "https://oauth2.googleapis.com/token".into(),
                 redirect_host: "127.0.0.1",
                 scopes: "openid email https://www.googleapis.com/auth/calendar.readonly",
-                // offline + consent: Google only returns a refresh token on an explicit consent
-                extra_auth_params: &[("access_type", "offline"), ("prompt", "consent")],
+                // offline + consent: Google only returns a refresh token on an explicit consent.
+                // select_account: always offer the account chooser, to add a second account
+                extra_auth_params: &[("access_type", "offline"), ("prompt", "select_account consent")],
             },
             Provider::Microsoft => Endpoints {
                 auth_url: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize".into(),
@@ -474,10 +475,12 @@ mod tests {
         set_needs_reconnect(&conn, &first, true).unwrap();
 
         assert_eq!(upsert(&conn, Provider::Google, "alex@example.com").unwrap(), first);
+        // Another address of the same provider is a separate account
+        assert_ne!(upsert(&conn, Provider::Google, "school@example.com").unwrap(), first);
         assert_ne!(upsert(&conn, Provider::Microsoft, "alex@example.com").unwrap(), first);
 
         let accounts = list(&conn).unwrap();
-        assert_eq!(accounts.len(), 2);
+        assert_eq!(accounts.len(), 3);
         assert!(!accounts[0].needs_reconnect);
     }
 
