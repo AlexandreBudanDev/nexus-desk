@@ -13,9 +13,11 @@ Vue 3 + TypeScript + Tailwind 4 + Pinia. Lire d'abord [../AGENTS.md](../AGENTS.m
 | `components/settings/SettingsModal.vue` | Couleur d'ambiance, affichage des widgets, interrupteur autostart (`@tauri-apps/plugin-autostart`) |
 | `components/widgets/WidgetCard.vue` | Carte « verre » commune : prop `title` (sans titre → pas d'en-tête), prop `status` (`loading` / `error` → overlay), slots `header-actions` et défaut |
 | `components/widgets/*Widget.vue` | Un widget par fichier, autonome, enveloppé dans `WidgetCard` |
+| `components/widgets/CalendarConnectionsModal.vue` | Modale du widget calendrier : connexion Google / Microsoft, choix des agendas affichés, abonnements iCal |
 | `widgets/registry.ts` | **Liste des widgets** : identifiant, titre, composant, placement dans la grille |
 | `api/backend.ts` | `call()` (invoke Tauri) et `isTauri()` |
 | `api/<module>.ts` | Contrat typé d'un module + implémentation Tauri + repli en mémoire pour le navigateur |
+| `api/accounts.ts` | Comptes connectés et fournisseurs (partagé entre modules) ; son repli simule une connexion |
 | `stores/theme.ts` | Couleur d'ambiance **et** mode clair/sombre. Seul endroit qui touche `<html>` (`data-theme`, classe `dark`) |
 | `stores/widgets.ts` | Widgets affichés ou masqués (préférence locale), lus par `App.vue` et les réglages |
 | `types/widget.ts` | `WidgetDefinition`, `WidgetStatus` |
@@ -38,7 +40,12 @@ Vue 3 + TypeScript + Tailwind 4 + Pinia. Lire d'abord [../AGENTS.md](../AGENTS.m
 
 `WidgetCard` est en `overflow-hidden` : **tout ce qui dépasse de la carte est rogné**, y compris les
 menus déroulants en `absolute`. Un widget doit avoir assez de lignes pour son contenu déplié
-(une ligne ≈ 80 px à 1280×800), ou téléporter ses popovers (`<Teleport to="body">`).
+(une ligne ≈ 80 px à 1280×800), ou téléporter ses popovers et modales (`<Teleport to="body">`,
+voir `CalendarConnectionsModal.vue`).
+
+Les colonnes latérales ne font qu'environ 190 px de large utile : y prévoir des lignes compactes
+et tronquées. Pour une liste défilante, la structure est `flex flex-col h-full min-h-0` puis une
+zone `flex-grow min-h-0 overflow-y-auto custom-scrollbar`.
 
 ## Thème
 
@@ -73,7 +80,6 @@ pour ses données.
 | `theme` | `dark` \| `light` (absente → préférence système) | `stores/theme.ts` |
 | `nexus-desk-theme-color` | identifiant de couleur | `stores/theme.ts` |
 | `nexus-desk-widgets-config` | JSON `{ disabled: string[] }` | `stores/widgets.ts` |
-| `nexus-desk-calendar-url` | URL iCal (maquette, à migrer avec le module calendrier) | `CalendarWidget.vue` |
 
 ## Appels Tauri
 
@@ -100,5 +106,8 @@ Côté Rust d'abord (voir `../src-tauri/AGENTS.md`), puis :
 4. Textes d'interface en français, dates formatées en `fr-FR`.
 5. Toute valeur dérivée de l'heure courante doit dépendre d'un `ref` rafraîchi par minuterie
    (l'app reste ouverte plusieurs jours) et la minuterie doit être nettoyée dans `onUnmounted`.
-6. Un widget peut être démonté à tout moment (masqué depuis les réglages) : enregistrer ce qui
+6. Les erreurs du backend sont de courts messages en anglais (`invalid input: …`,
+   `fetch failed: …`) : les traduire en français côté widget pour les cas où l'utilisateur peut
+   agir, comme `describeError` dans `CalendarConnectionsModal.vue`.
+7. Un widget peut être démonté à tout moment (masqué depuis les réglages) : enregistrer ce qui
    est en attente dans `onUnmounted`, comme `MemoWidget.vue`.

@@ -1,6 +1,8 @@
+mod accounts;
 mod db;
 mod error;
 mod modules;
+mod secrets;
 
 use tauri::Manager;
 
@@ -20,6 +22,8 @@ pub fn run() {
             std::fs::create_dir_all(&data_dir)?;
             let db = db::Db::open(&data_dir.join("nexus-desk.db"), &modules::migrations())?;
             app.manage(db);
+            app.manage(secrets::Secrets::for_app(&data_dir));
+            app.manage(accounts::ConnectState::default());
 
             if let Some(window) = app.get_webview_window("main") {
                 let _ = window.set_shadow(true);
@@ -35,6 +39,19 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            accounts::account_providers,
+            accounts::account_configure_provider,
+            accounts::account_list,
+            accounts::account_connect,
+            accounts::account_cancel_connect,
+            accounts::account_remove,
+            modules::calendar::calendar_list,
+            modules::calendar::calendar_add,
+            modules::calendar::calendar_update,
+            modules::calendar::calendar_remove,
+            modules::calendar::calendar_set_enabled,
+            modules::calendar::calendar_refresh,
+            modules::calendar::calendar_events,
             modules::memo::memo_get,
             modules::memo::memo_save,
             modules::todo::todo_list,

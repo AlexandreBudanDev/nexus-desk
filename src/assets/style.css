@@ -206,3 +206,8 @@ body {
 .custom-scrollbar:hover::-webkit-scrollbar-thumb {
   background: rgba(156, 163, 175, 0.5);
 }
+
+.theme-event-ongoing {
+  border-color: var(--theme-accent);
+  box-shadow: 0 0 0 1px var(--theme-accent), 0 4px 14px 0 var(--btn-shadow);
+}

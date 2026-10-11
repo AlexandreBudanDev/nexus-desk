@@ -51,6 +51,11 @@ index.html → src/main.ts → App.vue
 widget Vue → src/api/<module>.ts → commande Tauri → src-tauri/src/modules/<module>.rs → SQLite
 ```
 
+- **Comptes connectés** (`src-tauri/src/accounts/`) : infrastructure partagée, pas un module. Elle
+  gère la connexion aux fournisseurs et fournit aux modules un jeton d'accès valide. Un module qui
+  lit une API (calendrier aujourd'hui, mail demain) passe par elle et ne voit jamais de jeton de
+  renouvellement.
+
 - **Monolithe modulaire, local d'abord.** Pas de serveur. Chaque fonctionnalité est un module :
   un fichier Rust (tables, migrations, commandes, tests) + un fichier `src/api/` + un widget.
   Les modules ne dépendent pas les uns des autres.
@@ -73,7 +78,8 @@ widget Vue → src/api/<module>.ts → commande Tauri → src-tauri/src/modules/
 | Thème (clair/sombre + 5 couleurs) | Fonctionnel |
 | Autostart | Fonctionnel (plugin Tauri) |
 | Barre de titre, plein écran | Fonctionnel ; plein écran natif macOS à valider sur machine |
-| Calendrier | **Maquette** : l'URL iCal est enregistrée mais jamais récupérée, événements codés en dur |
+| Comptes connectés | Connexion Google par navigateur (OAuth, PKCE), plusieurs comptes possibles. Microsoft est codé et testé unitairement mais **retiré de l'interface** (inscription Azure trop lourde) : ses agendas passent par un lien iCal |
+| Calendrier | Fonctionnel en lecture seule : agendas des comptes connectés + abonnements iCal (.ics), événements du jour, cache hors ligne |
 | Mail | **Maquette** : données fictives, aucun backend |
 | IA | **Maquette** : réponse simulée par `setTimeout`, pas de clés API ni d'appel réseau |
 | Registre de widgets | Fonctionnel : widgets déclarés dans `src/widgets/registry.ts`, masquables depuis les réglages |
@@ -104,6 +110,19 @@ Zone centrale de la grille (colonnes 2–4, lignes 5–8) : vide, réservée aux
   ni dans SQLite en clair.
 - **Agent IA / tâches de fond (à venir)** : à écrire comme fonctions Rust indépendantes de la
   fenêtre, pour pouvoir être exécutées plus tard par un serveur sans réécriture.
+- **Secrets** (jetons OAuth, identifiants des clients OAuth) : uniquement via `secrets.rs`, jamais
+  dans SQLite ni `localStorage`, jamais renvoyés au frontend. Trousseau système en build de
+  production ; **fichier `secrets.dev.json` en clair dans le dossier de données en build de dev**
+  (le trousseau macOS redemanderait l'accès à chaque recompilation).
+- **Identifiants OAuth** : chaque utilisateur crée ses propres clients chez Google et Microsoft et
+  les saisit une fois dans l'app. Rien n'est embarqué dans le dépôt ni dans le binaire.
+- **Liens de calendrier iCal** : une adresse privée contient un jeton secret. Elle est encore
+  stockée en clair dans SQLite (jamais renvoyée au frontend, jamais dans une erreur). À déplacer
+  dans `secrets.rs`.
+- **iCloud** : pas d'OAuth chez Apple. Seul le lien iCal public fonctionne ; un accès CalDAV par
+  mot de passe d'app reste à faire.
+- **Limites du lecteur iCal** : `RDATE`, `EXRULE` et les définitions `VTIMEZONE` personnalisées ne
+  sont pas gérés (les noms de fuseaux IANA et les noms Windows courants le sont).
 - **Pas de taille minimale de fenêtre** : la grille 5×8 fixe se dégrade sous ~1100×700.
 - Les libellés de modèles IA (`AiWidget.vue`) sont des valeurs de maquette obsolètes.
 - **Logo** : `src/assets/nexus-logo.svg` est la source unique (interface, favicon et icônes).
