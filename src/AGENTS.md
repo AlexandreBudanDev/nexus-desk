@@ -7,36 +7,48 @@ Vue 3 + TypeScript + Tailwind 4 + Pinia. Lire d'abord [../AGENTS.md](../AGENTS.m
 | Fichier | Rôle |
 | --- | --- |
 | `main.ts` | Crée l'app, installe Pinia, importe `assets/style.css` |
-| `App.vue` | Racine : état fenêtre (maximisé / plein écran), raccourci plein écran, fond animé, grille des widgets, modale de réglages |
+| `App.vue` | Racine : état fenêtre (maximisé / plein écran), raccourci plein écran, fond animé, `WidgetGrid`, modale de réglages |
 | `components/layout/TitleBar.vue` | Barre de titre custom. Deux gabarits : feux tricolores macOS / contrôles Windows-Linux. Purement présentationnel : émet `minimize`, `maximize`, `toggleFullscreen`, `close` |
-| `components/layout/Header.vue` | Logo, date/heure (rafraîchies chaque seconde), bascule clair/sombre, ouverture des réglages |
+| `components/layout/Header.vue` | Logo, date/heure (rafraîchies chaque seconde), mode « Organiser », bascule clair/sombre, ouverture des réglages |
+| `components/layout/WidgetGrid.vue` | Grille des widgets et éditeur de disposition (gestes de déplacement et de redimensionnement) |
 | `components/settings/SettingsModal.vue` | Couleur d'ambiance, affichage des widgets, interrupteur autostart (`@tauri-apps/plugin-autostart`) |
 | `components/widgets/WidgetCard.vue` | Carte « verre » commune : prop `title` (sans titre → pas d'en-tête), prop `status` (`loading` / `error` → overlay), slots `header-actions` et défaut |
 | `components/widgets/*Widget.vue` | Un widget par fichier, autonome, enveloppé dans `WidgetCard` |
 | `components/widgets/CalendarConnectionsModal.vue` | Modale du widget calendrier : connexion Google / Microsoft, choix des agendas affichés, abonnements iCal |
-| `widgets/registry.ts` | **Liste des widgets** : identifiant, titre, composant, placement dans la grille |
+| `widgets/registry.ts` | **Liste des widgets** : identifiant, titre, composant, place par défaut, tailles min/max |
+| `widgets/layout.ts` | Géométrie de la grille, pure et testée (`layout.test.ts`) |
 | `api/backend.ts` | `call()` (invoke Tauri) et `isTauri()` |
 | `api/<module>.ts` | Contrat typé d'un module + implémentation Tauri + repli en mémoire pour le navigateur |
 | `api/accounts.ts` | Comptes connectés et fournisseurs (partagé entre modules) ; son repli simule une connexion |
 | `stores/theme.ts` | Couleur d'ambiance **et** mode clair/sombre. Seul endroit qui touche `<html>` (`data-theme`, classe `dark`) |
-| `stores/widgets.ts` | Widgets affichés ou masqués (préférence locale), lus par `App.vue` et les réglages |
+| `stores/widgets.ts` | Disposition, widgets masqués et mode « Organiser » (préférences locales) |
 | `types/widget.ts` | `WidgetDefinition`, `WidgetStatus` |
 | `assets/style.css` | Tailwind, variables de thème, classes sémantiques partagées |
 
-## Grille
+## Grille et disposition
 
-`App.vue` : `grid grid-cols-5 grid-rows-8`. Les widgets sont rendus en boucle depuis
-`widgets/registry.ts` ; le placement est le champ `gridClass` de chaque entrée
-(`col-start-* col-span-* row-start-* row-span-*`), appliqué à la racine de `WidgetCard`.
-Écrire ces classes en toutes lettres : Tailwind ne détecte pas les noms de classes construits.
+`components/layout/WidgetGrid.vue` rend une grille CSS `grid-cols-5 grid-rows-8` : l'en-tête sur
+la première ligne, puis la **zone des widgets, 5 colonnes × 7 lignes**. Chaque widget y occupe un
+rectangle `{ x, y, w, h }` en cellules (x de 0 à 4, y de 0 à 6).
 
-| Zone | Colonnes | Lignes |
-| --- | --- | --- |
-| Header | 1–5 | 1 |
-| Memo / Calendar | 1 | 2–4 / 5–8 |
-| Ai | 2–4 | 2–4 |
-| *(libre)* | 2–4 | 5–8 |
-| Todo / Mail | 5 | 2–4 / 5–8 |
+- `widgets/registry.ts` donne à chaque widget sa place par défaut (`defaultRect`) et ses tailles
+  autorisées (`limits` : `minW`, `minH`, `maxW`, `maxH`). Le minimum est la plus petite taille où
+  le contenu reste utilisable.
+- `stores/widgets.ts` conserve la disposition choisie et les widgets masqués, en `localStorage`.
+  Une disposition enregistrée incohérente (chevauchement, widget inconnu) est remplacée par
+  celle par défaut.
+- `widgets/layout.ts` contient **toute la géométrie, sans Vue ni DOM** (collisions, déplacement,
+  échange, redimensionnement, recherche d'une place libre). Elle est testée dans
+  `widgets/layout.test.ts` : toute règle de placement se modifie et se teste là.
+- Le mode « Organiser » (`isEditingLayout` du store, bouton de l'en-tête) pose sur chaque carte
+  un calque qui capte les gestes : glisser pour déplacer, coin bas-droit pour redimensionner.
+  Déposer sur un autre widget les **échange** si chacun accepte la taille de l'autre. Un geste
+  refusé (hors limites, chevauchement) s'affiche en rouge et ne change rien. Échap quitte le mode.
+- Pendant ce mode le contenu des widgets est inerte, mais **les composants ne sont pas remontés**
+  quand ils changent de place : leur état est conservé.
+
+Un widget doit rester lisible à **toutes** les tailles entre son minimum et son maximum : il peut
+être large, étroit, haut ou bas selon le choix de l'utilisateur.
 
 `WidgetCard` est en `overflow-hidden` : **tout ce qui dépasse de la carte est rogné**, y compris les
 menus déroulants en `absolute`. Un widget doit avoir assez de lignes pour son contenu déplié
@@ -79,7 +91,7 @@ pour ses données.
 | --- | --- | --- |
 | `theme` | `dark` \| `light` (absente → préférence système) | `stores/theme.ts` |
 | `nexus-desk-theme-color` | identifiant de couleur | `stores/theme.ts` |
-| `nexus-desk-widgets-config` | JSON `{ disabled: string[] }` | `stores/widgets.ts` |
+| `nexus-desk-widgets-config` | JSON `{ disabled: string[], layout: { [id]: { x, y, w, h } } }` | `stores/widgets.ts` |
 
 ## Appels Tauri
 
@@ -102,7 +114,9 @@ Côté Rust d'abord (voir `../src-tauri/AGENTS.md`), puis :
 2. `components/widgets/XxxWidget.vue`, racine `<WidgetCard title="…" :status="status">` avec
    `status` à `loading` puis `success` ou `error` selon le chargement initial. Icône d'en-tête
    (lucide-vue-next) dans le slot `header-actions`.
-3. Une entrée dans `widgets/registry.ts` (il apparaît alors dans la grille et dans les réglages).
+3. Une entrée dans `widgets/registry.ts` avec `defaultRect` (une place libre de la disposition
+   par défaut) et `limits`. Il apparaît alors dans la grille et dans les réglages. Vérifier le
+   rendu à sa taille minimale et à sa taille maximale.
 4. Textes d'interface en français, dates formatées en `fr-FR`.
 5. Toute valeur dérivée de l'heure courante doit dépendre d'un `ref` rafraîchi par minuterie
    (l'app reste ouverte plusieurs jours) et la minuterie doit être nettoyée dans `onUnmounted`.
