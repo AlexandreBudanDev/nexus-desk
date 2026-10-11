@@ -4,7 +4,7 @@ Tableau de bord de bureau personnel au style « Liquid Glass » : mémos, tâche
 boîte de réception et prompt IA dans une seule fenêtre. Construit avec Tauri 2, Vue 3,
 TypeScript, Tailwind CSS 4 et Pinia. Cibles : macOS et Windows.
 
-> Les widgets Calendrier, Mail et IA sont pour l'instant des maquettes (données fictives).
+> Les widgets Mail et IA sont pour l'instant des maquettes (données fictives).
 
 ## Prérequis
 

@@ -73,7 +73,7 @@ widget Vue → src/api/<module>.ts → commande Tauri → src-tauri/src/modules/
 | Thème (clair/sombre + 5 couleurs) | Fonctionnel |
 | Autostart | Fonctionnel (plugin Tauri) |
 | Barre de titre, plein écran | Fonctionnel ; plein écran natif macOS à valider sur machine |
-| Calendrier | **Maquette** : l'URL iCal est enregistrée mais jamais récupérée, événements codés en dur |
+| Calendrier | Fonctionnel : plusieurs abonnements iCal (.ics), événements du jour, cache hors ligne. Lecture seule, pas d'OAuth |
 | Mail | **Maquette** : données fictives, aucun backend |
 | IA | **Maquette** : réponse simulée par `setTimeout`, pas de clés API ni d'appel réseau |
 | Registre de widgets | Fonctionnel : widgets déclarés dans `src/widgets/registry.ts`, masquables depuis les réglages |
@@ -104,6 +104,11 @@ Zone centrale de la grille (colonnes 2–4, lignes 5–8) : vide, réservée aux
   ni dans SQLite en clair.
 - **Agent IA / tâches de fond (à venir)** : à écrire comme fonctions Rust indépendantes de la
   fenêtre, pour pouvoir être exécutées plus tard par un serveur sans réécriture.
+- **Liens de calendrier** : une adresse iCal privée contient un jeton secret. Elle est stockée en
+  clair dans SQLite et n'est jamais renvoyée au frontend (seul l'hôte l'est) ni écrite dans un
+  message d'erreur. À déplacer vers le trousseau système avant toute synchronisation serveur.
+- **Limites du lecteur iCal** : `RDATE`, `EXRULE` et les définitions `VTIMEZONE` personnalisées ne
+  sont pas gérés (les noms de fuseaux IANA et les noms Windows courants le sont).
 - **Pas de taille minimale de fenêtre** : la grille 5×8 fixe se dégrade sous ~1100×700.
 - Les libellés de modèles IA (`AiWidget.vue`) sont des valeurs de maquette obsolètes.
 - **Logo** : `src/assets/nexus-logo.svg` est la source unique (interface, favicon et icônes).

@@ -12,9 +12,10 @@ Tauri 2 (Rust, édition 2021). Lire d'abord [../AGENTS.md](../AGENTS.md).
 | `src/error.rs` | `AppError` / `AppResult`, sérialisés en message texte pour le frontend |
 | `src/modules/mod.rs` | Déclare les modules et agrège leurs migrations |
 | `src/modules/<module>.rs` | Un module : migrations, fonctions sur `&Connection`, commandes, tests |
+| `src/modules/calendar/` | Module en dossier : `mod.rs` (tables, téléchargement, commandes) et `ics.rs` (lecteur iCalendar pur, sans base ni réseau) |
 | `tauri.conf.json` | Fenêtre `main` 1280×800, sans décorations, transparente ; `macOSPrivateApi: true` (requis pour la transparence) ; commandes de build front |
 | `capabilities/default.json` | Permissions accordées à la fenêtre `main` |
-| `Cargo.toml` | `rusqlite` en `bundled` (SQLite compilé avec l'app) ; `window-vibrancy` seulement sous Windows |
+| `Cargo.toml` | `rusqlite` en `bundled` (SQLite compilé avec l'app) ; `reqwest` avec le TLS du système (`native-tls`) ; `rrule` + `chrono` pour les récurrences ; `window-vibrancy` seulement sous Windows |
 | `icons/` | Icônes générées depuis le logo (`npx tauri icon src/assets/nexus-logo.svg`), ne pas éditer à la main |
 | `gen/`, `target/` | Générés, ignorés par git |
 
@@ -30,6 +31,9 @@ Tauri 2 (Rust, édition 2021). Lire d'abord [../AGENTS.md](../AGENTS.md).
   identifiant fixe pour un enregistrement unique), `updated_at INTEGER NOT NULL` (`now_ms()`),
   `deleted_at INTEGER` (suppression douce). Pas de `DELETE`, pas d'`AUTOINCREMENT` : une
   synchronisation entre machines est prévue.
+- **Exception : les tables de cache** (données retéléchargeables, comme `calendar_feeds`) sont
+  locales à la machine, sans ces colonnes, et leurs lignes peuvent être réellement supprimées.
+  Le signaler en commentaire dans la migration.
 
 ## Ajouter un module
 
@@ -42,6 +46,21 @@ Tauri 2 (Rust, édition 2021). Lire d'abord [../AGENTS.md](../AGENTS.md).
 2. `modules/mod.rs` : `pub mod xxx;` et l'ajouter à `migrations()`.
 3. `lib.rs` : ajouter les commandes à `generate_handler![…]`.
 4. Côté frontend : `src/api/xxx.ts` puis le widget (voir `../src/AGENTS.md`).
+
+### Appels réseau
+
+Modèle : `modules/calendar/mod.rs`.
+
+- La commande est une vraie `async fn` (`#[tauri::command] pub async fn …`), qui délègue à une
+  fonction `async` prenant `&Db` pour rester testable.
+- **Ne jamais garder `db.conn()` pendant un `.await`** : lire ce qu'il faut, relâcher le verrou,
+  faire l'appel réseau, puis reprendre la connexion pour écrire.
+- Délai maximal et taille maximale de réponse explicites ; schémas `http`/`https` uniquement.
+- Les messages d'erreur ne doivent contenir ni URL ni jeton (`reqwest::Error::without_url()`).
+- Un échec réseau conserve les dernières données connues et note l'erreur, pour que le widget
+  reste utilisable hors ligne.
+- Tests : un petit serveur `TcpListener` local dans le test et `tauri::async_runtime::block_on`,
+  sans accès à Internet.
 
 Un module n'importe pas un autre module. Ce qui est commun va dans `db.rs` ou `error.rs`.
 Les arguments de commande arrivent en camelCase côté JS et en snake_case côté Rust.
@@ -66,6 +85,8 @@ dans `gen/schemas/desktop-schema.json` (régénéré par `cargo check`).
 - **Icônes régénérées mais ancienne icône dans le Dock** : les icônes sont embarquées dans le
   binaire à la compilation et Cargo ne surveille pas `icons/`. Forcer une recompilation
   (`touch src-tauri/build.rs`), puis `killall Dock` si macOS garde l'ancienne en cache.
+- **`reqwest::blocking` est interdit** dans une commande : les commandes s'exécutent sur le runtime
+  asynchrone de Tauri, où un client bloquant provoque un panic.
 - Le code sous `#[cfg(target_os = "windows")]` n'est pas compilé sur macOS : `cargo check` local ne
   le valide pas.
 - `transparent: true` + `decorations: false` : l'arrondi et la bordure sont dessinés par le
