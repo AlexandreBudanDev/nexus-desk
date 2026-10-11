@@ -77,6 +77,8 @@ Modèle : `modules/calendar/remote.rs`.
   Les comptes déjà connectés devront se reconnecter pour l'accorder.
 - Séparer la lecture du JSON (fonctions pures, testées avec des exemples de réponses) de l'appel
   HTTP.
+- `Provider::OFFERED` liste les fournisseurs proposés dans l'interface (Google seul aujourd'hui) ;
+  y remettre `Provider::Microsoft` suffit à le réactiver.
 - Ajouter un fournisseur : une variante de `Provider` avec ses adresses, ses scopes et son hôte
   de redirection (`127.0.0.1` pour Google, `localhost` pour Microsoft).
 

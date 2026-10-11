@@ -78,7 +78,7 @@ widget Vue → src/api/<module>.ts → commande Tauri → src-tauri/src/modules/
 | Thème (clair/sombre + 5 couleurs) | Fonctionnel |
 | Autostart | Fonctionnel (plugin Tauri) |
 | Barre de titre, plein écran | Fonctionnel ; plein écran natif macOS à valider sur machine |
-| Comptes connectés | Connexion Google et Microsoft par navigateur (OAuth, PKCE). **Jamais testée avec de vrais identifiants** tant que l'utilisateur n'a pas créé ses clients OAuth |
+| Comptes connectés | Connexion Google par navigateur (OAuth, PKCE), plusieurs comptes possibles. Microsoft est codé et testé unitairement mais **retiré de l'interface** (inscription Azure trop lourde) : ses agendas passent par un lien iCal |
 | Calendrier | Fonctionnel en lecture seule : agendas des comptes connectés + abonnements iCal (.ics), événements du jour, cache hors ligne |
 | Mail | **Maquette** : données fictives, aucun backend |
 | IA | **Maquette** : réponse simulée par `setTimeout`, pas de clés API ni d'appel réseau |

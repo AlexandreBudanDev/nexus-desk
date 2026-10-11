@@ -41,7 +41,6 @@ const tauriApi: AccountsApi = {
 // Browser preview: no real sign-in, an example account is created after a short delay
 const previewProviders: ProviderInfo[] = [
   { id: 'google', name: 'Google', configured: false, needsSecret: true },
-  { id: 'microsoft', name: 'Microsoft', configured: false, needsSecret: false },
 ];
 export let previewAccounts: AccountInfo[] = [];
 let cancelPreviewConnect: (() => void) | null = null;

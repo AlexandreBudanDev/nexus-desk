@@ -45,6 +45,9 @@ pub enum Provider {
 
 impl Provider {
     pub const ALL: [Provider; 2] = [Provider::Google, Provider::Microsoft];
+    /// Providers shown in the interface. Microsoft sign-in is implemented but not offered:
+    /// registering the application was too cumbersome, its calendars go through iCal links.
+    const OFFERED: [Provider; 1] = [Provider::Google];
 
     pub fn as_str(self) -> &'static str {
         match self {
@@ -340,7 +343,7 @@ fn email_from_identity(provider: Provider, identity: &serde_json::Value) -> Opti
 
 #[tauri::command(async)]
 pub fn account_providers(secrets: State<'_, Secrets>) -> AppResult<Vec<ProviderInfo>> {
-    Provider::ALL
+    Provider::OFFERED
         .into_iter()
         .map(|provider| {
             Ok(ProviderInfo {

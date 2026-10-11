@@ -469,7 +469,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeyDown));
             Vous pouvez connecter plusieurs comptes du même fournisseur.
           </p>
 
-          <div class="grid grid-cols-3 gap-2">
+          <div class="grid grid-cols-2 gap-2">
             <button
               v-for="provider in providers"
               :key="provider.id"
@@ -601,7 +601,7 @@ onUnmounted(() => window.removeEventListener('keydown', handleKeyDown));
                 />
               </div>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 leading-snug">
-                Pour iCloud et les autres agendas : collez l'adresse d'abonnement du calendrier (iCloud : partager en « Calendrier public »).
+                Pour iCloud, Outlook et les autres agendas : collez l'adresse d'abonnement du calendrier (iCloud : partager en « Calendrier public » ; Outlook : « Publier un calendrier », lien ICS).
               </p>
             </div>
 
