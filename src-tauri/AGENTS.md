@@ -10,9 +10,12 @@ Tauri 2 (Rust, édition 2021). Lire d'abord [../AGENTS.md](../AGENTS.md).
 | `src/lib.rs` | `run()` : plugins `autostart` et `opener`, `setup` (ouverture de la base, ombre de fenêtre, Mica/Acrylic sous Windows), liste des commandes |
 | `src/db.rs` | `Db` (connexion SQLite partagée en état Tauri), exécution des migrations, `now_ms()`, `new_id()` |
 | `src/error.rs` | `AppError` / `AppResult`, sérialisés en message texte pour le frontend |
+| `src/secrets.rs` | `Secrets` : trousseau système en production, fichier `secrets.dev.json` en dev |
+| `src/accounts/mod.rs` | Comptes connectés : fournisseurs, table `accounts`, commandes `account_*`, `access_token()` |
+| `src/accounts/oauth.rs` | Flux OAuth générique : PKCE, écoute de la redirection locale, échange et renouvellement de jetons |
 | `src/modules/mod.rs` | Déclare les modules et agrège leurs migrations |
 | `src/modules/<module>.rs` | Un module : migrations, fonctions sur `&Connection`, commandes, tests |
-| `src/modules/calendar/` | Module en dossier : `mod.rs` (tables, téléchargement, commandes) et `ics.rs` (lecteur iCalendar pur, sans base ni réseau) |
+| `src/modules/calendar/` | Module en dossier : `mod.rs` (tables, synchronisation, commandes), `ics.rs` (lecteur iCalendar pur) et `remote.rs` (API Google Calendar et Microsoft Graph) |
 | `tauri.conf.json` | Fenêtre `main` 1280×800, sans décorations, transparente ; `macOSPrivateApi: true` (requis pour la transparence) ; commandes de build front |
 | `capabilities/default.json` | Permissions accordées à la fenêtre `main` |
 | `Cargo.toml` | `rusqlite` en `bundled` (SQLite compilé avec l'app) ; `reqwest` avec le TLS du système (`native-tls`) ; `rrule` + `chrono` pour les récurrences ; `window-vibrancy` seulement sous Windows |
@@ -62,7 +65,23 @@ Modèle : `modules/calendar/mod.rs`.
 - Tests : un petit serveur `TcpListener` local dans le test et `tauri::async_runtime::block_on`,
   sans accès à Internet.
 
-Un module n'importe pas un autre module. Ce qui est commun va dans `db.rs` ou `error.rs`.
+### Lire l'API d'un fournisseur
+
+Modèle : `modules/calendar/remote.rs`.
+
+- Demander le jeton avec `accounts::access_token(db, secrets, account_id).await` juste avant
+  l'appel : il est renouvelé au besoin. S'il n'est plus valable, le compte passe en
+  « reconnexion nécessaire » et la fonction renvoie `AppError::Auth`.
+- Lister les comptes à synchroniser avec `accounts::active(&conn)`.
+- Un nouveau besoin d'accès (lire les mails…) = ajouter le scope dans `Provider::endpoints()`.
+  Les comptes déjà connectés devront se reconnecter pour l'accorder.
+- Séparer la lecture du JSON (fonctions pures, testées avec des exemples de réponses) de l'appel
+  HTTP.
+- Ajouter un fournisseur : une variante de `Provider` avec ses adresses, ses scopes et son hôte
+  de redirection (`127.0.0.1` pour Google, `localhost` pour Microsoft).
+
+Un module n'importe pas un autre module. Ce qui est commun va dans `db.rs`, `error.rs`,
+`secrets.rs` ou `accounts/`.
 Les arguments de commande arrivent en camelCase côté JS et en snake_case côté Rust.
 
 ## Permissions
@@ -85,6 +104,9 @@ dans `gen/schemas/desktop-schema.json` (régénéré par `cargo check`).
 - **Icônes régénérées mais ancienne icône dans le Dock** : les icônes sont embarquées dans le
   binaire à la compilation et Cargo ne surveille pas `icons/`. Forcer une recompilation
   (`touch src-tauri/build.rs`), puis `killall Dock` si macOS garde l'ancienne en cache.
+- **Verrou de la base dans un `for`** : `for x in f(&db.conn())? { … }` garde le verrou pendant
+  toute la boucle (blocage si la boucle rappelle `db.conn()`, erreur de compilation si elle
+  contient un `.await`). Toujours passer par un `let` avant la boucle.
 - **`reqwest::blocking` est interdit** dans une commande : les commandes s'exécutent sur le runtime
   asynchrone de Tauri, où un client bloquant provoque un panic.
 - Le code sous `#[cfg(target_os = "windows")]` n'est pas compilé sur macOS : `cargo check` local ne
