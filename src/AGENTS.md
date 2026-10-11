@@ -13,10 +13,11 @@ Vue 3 + TypeScript + Tailwind 4 + Pinia. Lire d'abord [../AGENTS.md](../AGENTS.m
 | `components/settings/SettingsModal.vue` | Couleur d'ambiance, affichage des widgets, interrupteur autostart (`@tauri-apps/plugin-autostart`) |
 | `components/widgets/WidgetCard.vue` | Carte « verre » commune : prop `title` (sans titre → pas d'en-tête), prop `status` (`loading` / `error` → overlay), slots `header-actions` et défaut |
 | `components/widgets/*Widget.vue` | Un widget par fichier, autonome, enveloppé dans `WidgetCard` |
-| `components/widgets/CalendarConnectionsModal.vue` | Modale du widget calendrier : liste, ajout, modification et suppression des abonnements |
+| `components/widgets/CalendarConnectionsModal.vue` | Modale du widget calendrier : connexion Google / Microsoft, choix des agendas affichés, abonnements iCal |
 | `widgets/registry.ts` | **Liste des widgets** : identifiant, titre, composant, placement dans la grille |
 | `api/backend.ts` | `call()` (invoke Tauri) et `isTauri()` |
 | `api/<module>.ts` | Contrat typé d'un module + implémentation Tauri + repli en mémoire pour le navigateur |
+| `api/accounts.ts` | Comptes connectés et fournisseurs (partagé entre modules) ; son repli simule une connexion |
 | `stores/theme.ts` | Couleur d'ambiance **et** mode clair/sombre. Seul endroit qui touche `<html>` (`data-theme`, classe `dark`) |
 | `stores/widgets.ts` | Widgets affichés ou masqués (préférence locale), lus par `App.vue` et les réglages |
 | `types/widget.ts` | `WidgetDefinition`, `WidgetStatus` |
