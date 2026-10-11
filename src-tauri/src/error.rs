@@ -14,6 +14,14 @@ pub enum AppError {
     Invalid(&'static str),
     #[error("fetch failed: {0}")]
     Fetch(String),
+    #[error("auth failed: {0}")]
+    Auth(String),
+    #[error("provider not configured")]
+    NotConfigured,
+    #[error("cancelled")]
+    Cancelled,
+    #[error("secret storage error: {0}")]
+    Secret(String),
 }
 
 // Commands return errors to the frontend as plain messages
