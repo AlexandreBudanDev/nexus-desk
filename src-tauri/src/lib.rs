@@ -35,6 +35,12 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            modules::calendar::calendar_list,
+            modules::calendar::calendar_add,
+            modules::calendar::calendar_update,
+            modules::calendar::calendar_remove,
+            modules::calendar::calendar_refresh,
+            modules::calendar::calendar_events,
             modules::memo::memo_get,
             modules::memo::memo_save,
             modules::todo::todo_list,

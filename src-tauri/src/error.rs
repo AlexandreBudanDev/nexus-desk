@@ -12,6 +12,8 @@ pub enum AppError {
     NotFound,
     #[error("invalid input: {0}")]
     Invalid(&'static str),
+    #[error("fetch failed: {0}")]
+    Fetch(String),
 }
 
 // Commands return errors to the frontend as plain messages

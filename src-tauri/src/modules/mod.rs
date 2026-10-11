@@ -3,9 +3,10 @@
 
 use crate::db::Migration;
 
+pub mod calendar;
 pub mod memo;
 pub mod todo;
 
 pub fn migrations() -> Vec<&'static [Migration]> {
-    vec![memo::MIGRATIONS, todo::MIGRATIONS]
+    vec![memo::MIGRATIONS, todo::MIGRATIONS, calendar::MIGRATIONS]
 }
