@@ -1,8 +1,8 @@
 [package]
-name = "tauri-app"
+name = "nexus-desk"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "Personal desktop dashboard"
+authors = ["AlexandreBudan"]
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
@@ -11,18 +11,31 @@ edition = "2021"
 # The `_lib` suffix may seem redundant but it is necessary
 # to make the lib name unique and wouldn't conflict with the bin name.
 # This seems to be only an issue on Windows, see https://github.com/rust-lang/cargo/issues/8519
-name = "tauri_app_lib"
+name = "nexus_desk_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["macos-private-api"] }
 tauri-plugin-opener = "2"
+tauri-plugin-autostart = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+rusqlite = { version = "0.40.2", features = ["bundled"] }
+uuid = { version = "1.28.0", features = ["v4"] }
+thiserror = "2.0.21"
+rrule = "0.14.0"
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "serde", "std"] }
+reqwest = { version = "0.13", default-features = false, features = ["form", "json", "native-tls"] }
+chrono-tz = "0.10"
+sha2 = "0.11.0"
+base64 = "0.23.1"
+keyring = { version = "3", features = ["apple-native", "windows-native"] }
 
+[target.'cfg(target_os = "windows")'.dependencies]
+window-vibrancy = "0.6.0"
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

@@ -1,7 +1,36 @@
-# Tauri + Vue + TypeScript
+# Nexus Desk
 
-This template should help get you started developing with Vue 3 and TypeScript in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+Tableau de bord de bureau personnel au style « Liquid Glass » : mémos, tâches, calendrier,
+boîte de réception et prompt IA dans une seule fenêtre. Construit avec Tauri 2, Vue 3,
+TypeScript, Tailwind CSS 4 et Pinia. Cibles : macOS et Windows.
 
-## Recommended IDE Setup
+> Les widgets Mail et IA sont pour l'instant des maquettes (données fictives).
 
-- [VS Code](https://code.visualstudio.com/) + [Vue - Official](https://marketplace.visualstudio.com/items?itemName=Vue.volar) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+## Prérequis
+
+- Node.js 22+ et npm
+- Rust (stable) et les [prérequis Tauri](https://tauri.app/start/prerequisites/) de votre système
+
+## Démarrage
+
+```bash
+npm install
+npm run tauri:dev
+```
+
+| Commande | Effet |
+| --- | --- |
+| `npm run tauri:dev` | Application native en mode développement |
+| `npm run dev` | Frontend seul sur http://localhost:1420 |
+| `npm run build` | Vérification de types et build du frontend |
+| `npm test` | Tests de la logique frontend |
+| `cd src-tauri && cargo test` | Tests des modules Rust |
+| `npm run tauri:build` | Bundle de production |
+
+Un `Makefile` enveloppe ces commandes (`make help`). Attention : `make clean`, `make clean-data`
+et `make reinstall` désinstallent l'application et suppriment ses données locales.
+
+## Documentation
+
+L'architecture, les conventions et les pièges connus sont décrits dans [AGENTS.md](AGENTS.md),
+[src/AGENTS.md](src/AGENTS.md) et [src-tauri/AGENTS.md](src-tauri/AGENTS.md).
